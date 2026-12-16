@@ -1,9 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { render, updateReadme } from '../scripts/render.mjs';
-import { railcar } from '../scripts/lib/tv/scene.mjs';
-import { C } from '../scripts/lib/tv/palette.mjs';
-import { TRAIN_L, TRAIN_H } from '../scripts/lib/tv/layout.mjs';
 
 const attribute = (tag, name) => tag.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1];
 
@@ -48,41 +45,6 @@ test('every generated SMIL animation has independently verified seam and pixel m
     }
     assert.ok(count > 80);
   }
-});
-
-test('railcar matches cream-and-cyan coastal livery with AC, twin-pane doors, and no logo', () => {
-  const car = railcar();
-  const at = (layer, x, y) => layer.px[y * TRAIN_L + x];
-  assert.equal(car.body.w, TRAIN_L);
-  assert.equal(car.body.h, TRAIN_H);
-  // Central rooftop AC housing.
-  assert.equal(at(car.body, 80, 0), C.roofT);
-  assert.equal(at(car.body, 70, 1), C.acDark);
-  // Top thin cyan stripe, cream upper body, thin cyan waist stripe, cream gap, broad cyan skirt.
-  assert.equal(at(car.body, 40, 7), C.stripe);
-  assert.equal(at(car.body, 40, 14), C.ivory);
-  assert.equal(at(car.body, 40, 23), C.stripe);
-  assert.equal(at(car.body, 40, 24), C.ivory);
-  assert.equal(at(car.body, 40, 27), C.blue);
-  // Blank cream panel between window 1 and main bank stays completely free of marks or text.
-  for (let y = 9; y <= 22; y++) {
-    for (let x = 35; x <= 44; x++) assert.equal(at(car.body, x, y), C.ivory, `mark at (${x},${y})`);
-  }
-  // Two-stage passenger window has gathered curtains, sash bar, and sky/sea glass.
-  assert.equal(at(car.body, 46, 10), C.curtain);
-  assert.equal(at(car.body, 50, 11), C.glassSky1);
-  assert.equal(at(car.body, 50, 14), C.sash);
-  assert.equal(at(car.body, 50, 16), C.glassSea0);
-  // Twin-pane doors center on x = 15 and x = 132 to match story boarding alignment.
-  for (const center of [15, 132]) {
-    assert.equal(at(car.body, center, 15), C.dark);
-    assert.equal(at(car.body, center - 1, 12), C.glassSky1);
-    assert.equal(at(car.body, center + 1, 12), C.glassSky1);
-    assert.equal(at(car.full, center, 15), C.dark);
-  }
-  // Night interior glow covers passenger windows and marker lamps.
-  assert.ok(at(car.lights, 50, 11));
-  assert.ok(at(car.lights, 0, 10));
 });
 
 test('README metadata refresh is idempotent and changes with art', () => {

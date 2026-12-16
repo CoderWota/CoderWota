@@ -9,5 +9,5 @@ export const DOOR_FEET_Y = 87;
 export const SW = 176, SH = 110, HORIZON = 58;
 export const POSTS = [24, 86, 148];
 export const BENCHES = [[45, 80], [94, 140]];
-export const TRAIN_L = 148, TRAIN_Y = 53, TRAIN_H = 35, DOOR_X = 11, STACK_X = 20;
+export const TRAIN_L = 148, TRAIN_Y = 57, DOOR_X = 12;
 
