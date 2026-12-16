@@ -1,6 +1,6 @@
 import { Pix } from '../pix.mjs';
 import { C } from './palette.mjs';
-import { SW, SH, HORIZON, POSTS, BENCHES, TRAIN_L, DOOR_X } from './layout.mjs';
+import { SW, SH, HORIZON, POSTS, BENCHES, TRAIN_L, TRAIN_H, DOOR_X, STACK_X } from './layout.mjs';
 export function background(rnd) {
   const p = new Pix(SW, SH);
   // Colour bands with a 2×2 Bayer dither ramp (25%, 50%, 75%) across each seam.
@@ -103,51 +103,109 @@ export function foreground(rnd) {
   return p;
 }
 
-// A KiHa 40-style diesel railcar seen from the side, front (cab) on the left.
+// An unbranded coastal diesel railcar in cream and sky-cyan livery, cab on the left.
 export function railcar() {
-  const L = TRAIN_L, p = new Pix(L, 31);
-  // Roof: exhaust stack and a row of ventilators.
-  p.rect(44, 0, 2, 3, C.stack).rect(44, 0, 2, 1, C.dark);
-  for (const x of [16, 30, 58, 72, 86, 100, 114, 128]) p.rect(x, 2, 3, 1, C.roofTS).set(x + 1, 1, C.roofTS);
-  p.rect(3, 3, L - 6, 1, C.roofT).rect(1, 4, L - 2, 1, C.roofT).rect(0, 5, L, 1, C.roofTS);
-  // Body: ivory over light blue with a thin darker stripe.
-  p.rect(0, 6, L, 14, C.ivory).rect(0, 20, L, 1, C.stripe).rect(0, 21, L, 5, C.blue).rect(0, 26, L, 1, C.blueS);
-  for (const x of [0, L - 1]) p.rect(x, 6, 1, 14, C.ivoryS).rect(x, 21, 1, 6, C.blueS);
-  // Underframe and bogies, mostly behind the platform edge.
-  p.rect(2, 27, L - 4, 1, C.under2);
-  for (const [x, w] of [[36, 34], [76, 22], [102, 10]]) p.rect(x, 28, w, 2, C.underL);
-  for (const x of [12, 118]) p.rect(x, 28, 18, 3, C.dark).rect(x + 2, 29, 4, 1, C.underL).rect(x + 12, 29, 4, 1, C.underL);
-  // Windows: two-stage passenger windows, small cab windows, a frosted toilet window.
-  const win = (x, w, h, frosted = false) => {
-    p.rect(x - 1, 8, w + 2, h + 2, C.ivoryS).rect(x, 9, w, h, frosted ? C.frost : C.glass);
-    if (!frosted) p.rect(x, 9, w, 1, C.glassL).set(x, 10, C.glassL).rect(x, 12, w, 1, C.ivoryS);
-  };
-  win(4, 5, 6);
-  win(L - 9, 5, 6);
-  for (let i = 0; i < 10; i++) win(22 + 10 * i, 7, 8);
-  win(122, 4, 4, true);
-  // Doors near each end.
-  const door = (x) => {
-    for (let y = 7; y <= 26; y++) {
-      const s = y >= 20 ? C.blueS : C.ivoryS;
-      p.set(x, y, s).set(x + 6, y, s);
-    }
-    p.rect(x, 7, 7, 1, C.ivoryS).rect(x + 2, 9, 3, 8, C.glass).rect(x + 2, 9, 3, 1, C.glassL);
-  };
-  door(DOOR_X);
-  door(L - 19);
-  // Headlight at the front, tail light at the rear.
-  p.rect(0, 8, 2, 1, C.head).set(0, 23, C.tailOff);
-  p.set(L - 1, 8, C.ivoryS).rect(L - 2, 23, 2, 1, C.tail);
+  const L = TRAIN_L, H = TRAIN_H, p = new Pix(L, H);
+  const rearDoorX = L - 20;
+  const doors = [DOOR_X, rearDoorX];
+  // Window 1 sits ahead of a clean blank cream panel (no logo), followed by the main bank.
+  const passengerWindows = [24, 45, 58, 71, 84, 97, 110];
 
-  const opening = (w) => {
-    const layer = new Pix(L, 31);
-    for (const x of [DOOR_X, L - 19]) layer.rect(x + 1, 8, w, 18, C.dark).rect(x + 1, 8, w, 1, C.lit).rect(x + 1, 25, w, 1, C.step);
+  // Roof: compact exhaust stack, low vents, central rooftop AC unit, and rounded dome.
+  p.rect(STACK_X, 0, 2, 3, C.stack).rect(STACK_X, 0, 2, 1, C.dark);
+  for (const x of [36, 110, 126]) p.rect(x, 2, 4, 1, C.roofTS).rect(x + 1, 1, 2, 1, C.roofM);
+  p.rect(66, 0, 32, 1, C.roofT).rect(65, 1, 34, 1, C.roofM).rect(64, 2, 36, 1, C.acDark);
+  p.rect(68, 1, 6, 1, C.acDark).rect(88, 1, 6, 1, C.acDark);
+  p.rect(3, 3, L - 6, 1, C.roofT).rect(1, 4, L - 2, 1, C.roofM).set(1, 4, C.roofTS).set(L - 2, 4, C.roofTS);
+  p.rect(0, 5, L, 1, C.roofTS);
+
+  // Body livery: top cyan pinstripe, warm ivory window band, thin cyan waist stripe,
+  // crisp cream gap, and broad vivid cyan lower skirt (no operator marks or text).
+  p.rect(0, 6, L, 1, C.ivory).rect(0, 7, L, 1, C.stripe).rect(0, 8, L, 1, C.ivoryH).rect(0, 9, L, 14, C.ivory);
+  p.rect(0, 23, L, 1, C.stripe).rect(0, 24, L, 1, C.ivory);
+  p.rect(0, 25, L, 1, C.blueH).rect(0, 26, L, 4, C.blue).rect(0, 30, L, 1, C.blueS);
+  for (const x of [0, L - 1]) {
+    p.set(x, 6, C.ivoryS).set(x, 7, C.blueS).rect(x, 8, 1, 15, C.ivoryS);
+    p.set(x, 23, C.blueS).set(x, 24, C.ivoryS).rect(x, 25, 1, 6, C.blueS);
+  }
+  // Subtle maintenance cap on the lower cyan skirt.
+  p.set(78, 27, C.blueS).set(79, 27, C.acDark).set(78, 28, C.sash);
+
+  // Underframe, end jumper hoses, diesel boxes, and bogies.
+  p.rect(1, 31, L - 2, 1, C.under2);
+  p.rect(0, 29, 1, 5, C.dark).set(1, 32, C.dark).set(1, 33, C.underL);
+  p.rect(L - 1, 29, 1, 5, C.dark).set(L - 2, 32, C.dark).set(L - 2, 33, C.underL);
+  for (const [x, w] of [[38, 30], [74, 24], [102, 11]]) p.rect(x, 32, w, 2, C.under2).rect(x + 1, 33, w - 2, 1, C.underL);
+  for (const x of [13, 117]) p.rect(x, 32, 18, 3, C.dark).rect(x + 2, 33, 4, 1, C.underL).rect(x + 12, 33, 4, 1, C.underL);
+
+  // Wide two-stage passenger windows showing sky, horizon, ocean, and gathered curtains.
+  const passengerWin = (wx) => {
+    const gx = wx + 1;
+    p.rect(wx, 9, 11, 11, C.frame);
+    p.rect(gx, 10, 9, 1, C.glassSky0).rect(gx, 11, 9, 2, C.glassSky1).rect(gx, 13, 9, 1, C.glassSky2);
+    // Gathered curtains tucked along the upper left and right edges.
+    p.rect(gx, 10, 2, 2, C.curtain).rect(gx, 12, 1, 2, C.curtain).set(gx + 1, 10, C.curtainS).set(gx, 13, C.curtainS);
+    p.rect(gx + 7, 10, 2, 2, C.curtain).rect(gx + 8, 12, 1, 2, C.curtain).set(gx + 7, 10, C.curtainS).set(gx + 8, 13, C.curtainS);
+    // Horizontal aluminum sash bar and coastal sea horizon below.
+    p.rect(gx, 14, 9, 1, C.sash);
+    p.rect(gx, 15, 9, 1, C.glassSky2).rect(gx, 16, 9, 1, C.glassSea0).rect(gx, 17, 9, 1, C.glassSea1).rect(gx, 18, 9, 1, C.glassSea2);
+  };
+  for (const wx of passengerWindows) passengerWin(wx);
+
+  // Cab side windows and small rear frosted window.
+  const cabWin = (wx) => {
+    const gx = wx + 1;
+    p.rect(wx, 9, 7, 10, C.frame);
+    p.rect(gx, 10, 5, 2, C.glassSky0).rect(gx, 12, 5, 2, C.glassSky1).rect(gx, 14, 5, 1, C.sash);
+    p.rect(gx, 15, 5, 1, C.glassSky2).rect(gx, 16, 5, 1, C.glassSea0).rect(gx, 17, 5, 1, C.glassSea1);
+  };
+  cabWin(2);
+  cabWin(L - 9);
+  p.rect(122, 9, 5, 7, C.frame).rect(123, 10, 3, 5, C.frost).rect(123, 10, 3, 1, C.ivoryH);
+
+  // Recessed twin-pane passenger doors with tall narrow windows and center seal.
+  const door = (dx) => {
+    p.rect(dx, 8, 9, 23, C.frame).rect(dx + 1, 9, 7, 21, C.doorM).rect(dx + 1, 25, 7, 5, C.doorD).rect(dx + 1, 30, 7, 1, C.dark);
+    p.rect(dx + 4, 9, 1, 21, C.dark);
+    for (const px of [dx + 2, dx + 5]) {
+      p.rect(px, 10, 2, 2, C.glassSky0).rect(px, 12, 2, 2, C.glassSky1).rect(px, 14, 2, 1, C.sash);
+      p.rect(px, 15, 2, 1, C.glassSky2).rect(px, 16, 2, 3, C.glassSea0).rect(px, 19, 2, 5, C.glass);
+    }
+  };
+  for (const dx of doors) door(dx);
+
+  // Headlight at the front, tail light at the rear.
+  p.rect(0, 10, 2, 1, C.head).set(0, 27, C.tailOff);
+  p.set(L - 1, 10, C.ivoryS).rect(L - 2, 27, 2, 1, C.tail);
+
+  // Symmetrically parting door openings centered on x = 15 and x = 132.
+  const opening = (full) => {
+    const layer = new Pix(L, H);
+    for (const dx of doors) {
+      if (full) {
+        layer.rect(dx + 1, 9, 7, 21, C.dark).rect(dx + 1, 9, 7, 1, C.lit).rect(dx + 1, 29, 7, 2, C.step);
+      } else {
+        layer.rect(dx + 3, 9, 3, 21, C.dark).rect(dx + 3, 9, 3, 1, C.lit).rect(dx + 3, 29, 3, 2, C.step);
+        layer.rect(dx + 2, 9, 1, 21, C.doorM).rect(dx + 6, 9, 1, 21, C.doorM);
+      }
+    }
     return layer;
   };
-  const lights = new Pix(L, 31);
-  for (let i = 0; i < 10; i++) lights.rect(22 + 10 * i, 9, 7, 3, '#e7d69a').rect(22 + 10 * i, 13, 7, 4, '#b5b28a');
-  lights.rect(0, 8, 2, 1, '#fff4bd');
-  return { body: p, half: opening(2), full: opening(5), lights };
+
+  // Nighttime interior illumination and exterior marker lamps.
+  const lights = new Pix(L, H);
+  for (const wx of passengerWindows) {
+    const gx = wx + 1;
+    lights.rect(gx, 10, 9, 4, '#f0dc98').rect(gx, 14, 9, 1, '#7e7256').rect(gx, 15, 9, 4, '#cbb87a');
+    lights.rect(gx, 10, 2, 2, '#9c8552').rect(gx, 12, 1, 2, '#9c8552');
+    lights.rect(gx + 7, 10, 2, 2, '#9c8552').rect(gx + 8, 12, 1, 2, '#9c8552');
+  }
+  for (const wx of [2, L - 9]) lights.rect(wx + 1, 10, 5, 4, '#dfd094').rect(wx + 1, 15, 5, 3, '#baa974');
+  lights.rect(123, 10, 3, 5, '#ece5c8');
+  for (const dx of doors) {
+    for (const px of [dx + 2, dx + 5]) lights.rect(px, 10, 2, 13, '#e2cd8b');
+  }
+  lights.rect(0, 10, 2, 1, '#fff6c4').rect(L - 2, 27, 2, 1, '#ff594d');
+  return { body: p, half: opening(false), full: opening(true), lights };
 }
 

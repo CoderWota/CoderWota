@@ -1,7 +1,7 @@
 import { rng } from '../rng.mjs';
 import { Clock, track } from '../clock.mjs';
 import { Pix } from '../pix.mjs';
-import { TV, TRAIN_L, TRAIN_Y } from './layout.mjs';
+import { TV, TRAIN_L, TRAIN_Y, STACK_X } from './layout.mjs';
 import { background, foreground, railcar } from './scene.mjs';
 import { SPRITES, spr } from './sprites.mjs';
 import { CHAR_W, CHAR_SIT_H, CHAR_WALK_H, characterDefinitions, characterStyle } from './characters.mjs';
@@ -68,7 +68,7 @@ function trains(story, clock) {
       smoke.push(track(clock, spr(SPRITES.puffL).svg(), time => {
         const age = time - (e.depart - 0.6 + offset), x = trainAt(e, time);
         if (age < 0 || age >= 2 || x === null) return null;
-        const stack = e.direction === -1 ? 44 : e.width - 46;
+        const stack = e.direction === -1 ? STACK_X : e.width - STACK_X - 2;
         return [x + stack - Math.floor(age * 3), TRAIN_Y - 3 - Math.floor(age * 6), Math.round((1 - age / 2) * 5) / 5];
       }, { id: `smoke-${e.id}-${offset}` }));
     }

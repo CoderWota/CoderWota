@@ -8,9 +8,15 @@ export const C = {
   post: '#eee5cb', postS: '#cabe9f', base: '#dbd6cc', baseS: '#b0aa9d',
   benchL: '#66aef0', bench: '#2b83d8', benchD: '#1d64aa', leg: '#80868d',
   pole: '#6d685f', poleS: '#4f4b45', wire: '#2b3646', insul: '#ece8de',
-  roofT: '#a7acb2', roofTS: '#7f858c', ivory: '#f2ebd9', ivoryS: '#d6cdb6', stripe: '#176da8', blue: '#3ab4e6', blueS: '#2592c6',
-  glass: '#355f88', glassL: '#86bbe2', frost: '#cdd8df', under2: '#3a3d42', underL: '#50555b', dark: '#1b1e22', lit: '#454b52', step: '#5c6168',
-  head: '#fff3b8', tail: '#e5483d', tailOff: '#7a2f2a', stack: '#2c2e33',
+  roofT: '#d4dae0', roofM: '#b6bdc6', roofTS: '#878f98', acDark: '#474e56',
+  ivoryH: '#faf5e6', ivory: '#f4ecd8', ivoryS: '#d5ccb6',
+  stripe: '#22bce8', blueH: '#4cd1f2', blue: '#22bce8', blueS: '#1896c2',
+  frame: '#464e58', sash: '#cfd6de', doorM: '#bcc3cc', doorD: '#4c535c',
+  curtain: '#c9bca1', curtainS: '#8c7f68',
+  glassSky0: '#6bb4ed', glassSky1: '#8dcbf6', glassSky2: '#b2defa',
+  glassSea0: '#2774bf', glassSea1: '#3789d4', glassSea2: '#509fe0',
+  glass: '#355f88', glassL: '#86bbe2', frost: '#d2dce2', under2: '#2e3238', underL: '#4e545c', dark: '#1b1e22', lit: '#545b63', step: '#6c737c',
+  head: '#fff3b8', tail: '#e5483d', tailOff: '#7a2f2a', stack: '#30343a',
 };
 
 // Sprite palette (one character per colour).
