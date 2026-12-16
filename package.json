@@ -1,0 +1,15 @@
+{
+  "name": "coderwota-profile",
+  "private": true,
+  "description": "Generator for the animated SVG cards on the CoderWota GitHub profile README",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "render": "node scripts/render.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test",
+    "check": "npm test && node scripts/render.mjs --check"
+  }
+}
