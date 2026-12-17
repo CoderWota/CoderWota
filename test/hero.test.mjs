@@ -5,15 +5,21 @@ import { hero, CONTENT, THEMES } from '../src/hero/hero.mjs';
 
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 const cssOf = (svg) => svg.match(/<style>([\s\S]*?)<\/style>/)[1];
+const ROUNDS = 5;
 
-// Match the complete transform hierarchy, so swapping the translation and
-// counterrotation (which changes the trajectory) cannot silently pass.
+// Match the complete per-dot structure: one group, one animated rect, with
+// all five per-round fly-in directions as named custom properties. This
+// fails if the hierarchy regains nested rotation groups or loses a round.
 function dotsOf(svg) {
-  return [...svg.matchAll(/<g transform="translate\(([-\d.]+) ([-\d.]+)\)" style="--p:(\d+)s"><g class="o"><g class="d" style="--sx:([-\d.]+)px;--sy:([-\d.]+)px;--d:([\d.]+)s"><g class="u"><rect class="n" ([^>]+)\/><\/g><\/g><\/g><\/g>/g)]
-    .map(([, x, y, period, sx, sy, delay, rect]) => ({
-      x: Number(x), y: Number(y), period: Number(period),
-      sx: Number(sx), sy: Number(sy), delay: Number(delay), rect,
-    }));
+  const varsPattern = Array.from({ length: ROUNDS }, (_, r) => `--x${r}:([-\\d.]+)px;--y${r}:([-\\d.]+)px`).join(';');
+  const re = new RegExp(`<g transform="translate\\(([-\\d.]+) ([-\\d.]+)\\)"><rect class="n d" ([^>]+) style="${varsPattern};--d:([\\d.]+)s"/></g>`, 'g');
+  return [...svg.matchAll(re)].map((match) => {
+    const [, x, y, rect, ...rest] = match;
+    const delay = Number(rest.pop());
+    const dirs = [];
+    for (let i = 0; i < rest.length; i += 2) dirs.push([Number(rest[i]), Number(rest[i + 1])]);
+    return { x: Number(x), y: Number(y), rect, dirs, delay };
+  });
 }
 
 for (const [mode, theme] of Object.entries(THEMES)) {
@@ -37,87 +43,83 @@ for (const [mode, theme] of Object.entries(THEMES)) {
     const svg = hero(theme);
     const dots = dotsOf(svg);
     assert.equal(dots.length, 281);
-    assert.equal([...svg.matchAll(/class="n"/g)].length, dots.length);
-    // Fingerprints of the committed round2 hero, normalizing rect centres to
-    // target positions. These fixtures do not depend on the renderer at runtime.
+    assert.equal([...svg.matchAll(/class="n d"/g)].length, dots.length);
+    // Fingerprints of the round-4 hero, normalizing rect centres to target
+    // positions. These fixtures do not depend on the renderer at runtime.
     assert.equal(hash(JSON.stringify(dots.map(({ x, y }) => [x, y]))),
       '5ff0fd13c3efc6df859946abe20d8df2a372a34dcaf5df412abdb326a1d1885c');
     for (const { rect } of dots) {
       assert.match(rect, /^x="-2\.7" y="-2\.7" width="5\.4" height="5\.4" rx="1\.2"/);
     }
-    const scatter = [...svg.matchAll(/<g class="d" style="([^"]+)"/g)].map(([, s]) => s).join('\n');
-    assert.equal(hash(scatter), '954be6657c7b70f28fb6134289051eb248d8e150566afa087f5b52698d2c8770');
+    const scatter = dots.map(({ dirs, delay }) => `${JSON.stringify(dirs)}|${delay}`).join('\n');
+    assert.equal(hash(scatter), '2833774c2a374fd805eabc737cdc15e9f60c97cca16a6b217ec8b59ac204f598');
     const noise = [...svg.matchAll(/<circle class="nz"[^>]+\/>/g)].map(([s]) => s);
     assert.equal(noise.length, 70);
     assert.equal(hash(noise.join('\n')), mode === 'dark'
-      ? 'f0341c72722a36630f455ebfdc10eee6b1cf8e164b0b95f6ff7afd6cf1ad9b4a'
-      : '437cb1dc1f244cf849b710e2ee4edabbf008263a47d454672623e7fd13ebf627');
+      ? '52f8d4275359f0a900790bb1cce60619d590a907bbb6986a5dc68c9320cac0ba'
+      : 'd29377afc5a8bbd0033f468f90c897f80928e4374e7f452a16ee6b91812bc885');
   });
 }
 
-test('seed controls scatter without changing glyphs or rotation periods', () => {
+test('seed controls scatter without changing glyphs or fly-in round count', () => {
   const original = hero(THEMES.dark);
   assert.equal(original, hero(THEMES.dark, 20261216));
   assert.equal(original, hero(THEMES.dark));
   const different = hero(THEMES.dark, 42);
   assert.notEqual(original, different);
   assert.equal(different, hero(THEMES.dark, 42));
-  const targets = (svg) => dotsOf(svg).map(({ x, y, period }) => [x, y, period]);
+  const targets = (svg) => dotsOf(svg).map(({ x, y }) => [x, y]);
   assert.deepEqual(targets(original), targets(different));
-  assert.notDeepEqual(dotsOf(original).map(({ sx, sy }) => [sx, sy]),
-    dotsOf(different).map(({ sx, sy }) => [sx, sy]));
+  assert.notDeepEqual(dotsOf(original).map(({ dirs }) => dirs), dotsOf(different).map(({ dirs }) => dirs));
 });
 
-test('prime rotations and inverse rotations stay upright and close exactly', () => {
+test('every dot flies in along a different direction each of the five rounds', () => {
+  const svg = hero(THEMES.dark);
+  const dots = dotsOf(svg);
+  for (const { dirs } of dots) {
+    assert.equal(dirs.length, ROUNDS);
+    // Directions are seeded per round; duplicates across rounds would mean
+    // the round loop failed to draw fresh randomness for every iteration.
+    assert.equal(new Set(dirs.map((d) => d.join(','))).size, ROUNDS);
+  }
+  // Across the whole name, the fifth round is not merely the first shifted:
+  // the full per-dot sequences must differ, confirming five independent draws.
+  assert.notDeepEqual(dots.map((d) => d.dirs[0]), dots.map((d) => d.dirs[ROUNDS - 1]));
+});
+
+test('one shared animation drives every dot: no per-dot rotation or pulse', () => {
   const svg = hero(THEMES.dark);
   const css = cssOf(svg);
-  const dots = dotsOf(svg);
-  assert.deepEqual([...new Set(dots.map(({ period }) => period))].sort((a, b) => a - b),
-    [13, 17, 19, 23, 29, 31]);
-  // The pair shares one inherited period, linear timing, and start time. Only
-  // direction differs: there is no delay or convergence-triggered reset.
-  assert.match(css, /\.o,\.u\{transform-box:view-box;transform-origin:0 0;animation:rot var\(--p\) linear infinite\}/);
-  assert.match(css, /\.u\{animation-direction:reverse\}/);
-  assert.match(css, /@keyframes rot\{from\{transform:rotate\(0deg\)\}to\{transform:rotate\(360deg\)\}\}/);
-  const rotate = ([x, y], angle) => [
-    x * Math.cos(angle) - y * Math.sin(angle),
-    x * Math.sin(angle) + y * Math.cos(angle),
-  ];
-  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
-  for (const { period, sx, sy } of dots) {
-    assert.notEqual(12 % period, 0);
-    for (const time of [0, 0.7, 6, 12, 33.25, 100]) {
-      const angle = time / period * 2 * Math.PI;
-      const centre = rotate([sx, sy], angle);
-      const next = rotate([sx, sy], angle + 2 * Math.PI);
-      near(centre[0], next[0]);
-      near(centre[1], next[1]);
-      // Apply R · T · R⁻¹ to an off-centre corner of the square. Its
-      // displacement from the centre must keep the same orientation.
-      const corner = rotate([2.7, -2.7], -angle);
-      const actual = rotate([sx + corner[0], sy + corner[1]], angle);
-      near(actual[0] - centre[0], 2.7);
-      near(actual[1] - centre[1], -2.7);
-    }
-  }
-  // The same convergence phase in consecutive 12 s cycles now follows a
-  // different direction, since rotation continues independently.
-  const dot = dots.find(({ sx, sy }) => Math.hypot(sx, sy) > 10);
-  assert.ok(Math.hypot(...rotate([dot.sx, dot.sy], 12 / dot.period * 2 * Math.PI)
-    .map((value, i) => value - [dot.sx, dot.sy][i])) > 1);
+  assert.doesNotMatch(svg, /style="--p:/);
+  assert.doesNotMatch(svg, /class="o"|class="u"/);
+  assert.equal([...svg.matchAll(/class="g-name"/g)].length, 1);
+  assert.match(css, /\.g-name\{animation:glow 12s ease-in-out infinite\}/);
+  assert.match(css, /\.n\{fill:currentColor\}/);
+  assert.match(css, /\.d\{animation:fly 60s linear var\(--d\) infinite both\}/);
 });
 
-test('convergence keeps its seamless 12-second envelope', () => {
+test('the five-round fly-in envelope is seamless and each round keeps its own direction', () => {
   const css = cssOf(hero(THEMES.dark));
-  assert.match(css, /\.d\{animation:cv 12s linear var\(--d\) infinite both\}/);
-  const cv = css.match(/@keyframes cv\{([\s\S]*?)\}\n/)[1];
-  const start = cv.match(/^0%\{([^}]*)\}/)[1].split(';animation-timing-function:')[0];
-  const end = cv.match(/100%\{([^}]*)\}$/)[1];
-  assert.equal(start, end);
-  assert.equal(start, 'transform:translate(var(--sx),var(--sy));opacity:0');
-  assert.match(cv, /16%\{transform:translate\(0,0\);opacity:1\}/);
-  assert.match(cv, /84%\{transform:translate\(0,0\);opacity:1;/);
-  assert.match(css, /\.n\{[^}]*animation:rp 12s ease-in-out var\(--w\) infinite both\}/);
+  const fly = css.match(/@keyframes fly\{([\s\S]*?)\}\n/)[1];
+  const frames = [...fly.matchAll(/([\d.]+)%\{([^}]*)\}/g)].map(([, pct, decl]) => [Number(pct), decl]);
+  assert.equal(frames.length, ROUNDS * 4);
+  // First and last frames both park the dot offscreen at round 0's and round
+  // 4's own direction respectively, and both are invisible, so the 60 s loop
+  // closes without a visible seam.
+  assert.equal(frames[0][0], 0);
+  assert.match(frames[0][1], /transform:translate\(var\(--x0\),var\(--y0\)\);opacity:0/);
+  assert.match(frames.at(-1)[1], /transform:translate\(var\(--x4\),var\(--y4\)\);opacity:0/);
+  assert.ok(frames.at(-1)[0] > 99.9 && frames.at(-1)[0] <= 100);
+  // Every round converges to the exact same point (0,0) while visible, and
+  // each round's opening/closing frame reads only its own round's variables.
+  for (let round = 0; round < ROUNDS; round++) {
+    const [open, enter, hold, close] = frames.slice(round * 4, round * 4 + 4);
+    assert.match(open[1], new RegExp(`translate\\(var\\(--x${round}\\),var\\(--y${round}\\)\\);opacity:0`));
+    assert.match(enter[1], /translate\(0,0\);opacity:1/);
+    assert.match(hold[1], /translate\(0,0\);opacity:1/);
+    assert.match(close[1], new RegExp(`translate\\(var\\(--x${round}\\),var\\(--y${round}\\)\\);opacity:0`));
+    assert.ok(open[0] < enter[0] && enter[0] < hold[0] && hold[0] < close[0]);
+  }
 });
 
 test('reduced motion leaves every dot visible at its complete-name target', () => {
@@ -127,7 +129,7 @@ test('reduced motion leaves every dot visible at its complete-name target', () =
   const start = css.indexOf(media);
   assert.ok(start > 0);
   // All animation rules must be inside this media block. Reduced motion
-  // therefore has only the static font/fill rules and target translations.
+  // therefore has only the static font/fill/colour rules and target translations.
   let depth = 1, end = start + media.length;
   for (; depth && end < css.length; end++) {
     if (css[end] === '{') depth++;

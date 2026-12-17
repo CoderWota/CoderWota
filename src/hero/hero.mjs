@@ -34,12 +34,36 @@ const VGA = {
   a: [0x00, 0x00, 0x00, 0x78, 0x0c, 0x7c, 0xcc, 0xcc, 0xcc, 0x76],
 };
 
+// Five rounds of 12 s each. Every dot gets its own fly-in direction per
+// round instead of a continuously rotating one: one translate per dot
+// instead of four nested, continuously-rotating groups. A tiny EPS keeps a
+// round's closing frame distinct from the next round's opening frame so
+// each round keeps its own direction; both frames are invisible (opacity 0)
+// regardless, so the gap between them is never seen.
+const ROUNDS = 5, ROUND = 12, PERIOD = ROUNDS * ROUND, EPS = 0.02;
+const EASE_IN = 'cubic-bezier(.16,.84,.24,1)', EASE_OUT = 'cubic-bezier(.6,0,.8,.4)';
+
+function flyKeyframes() {
+  const pct = (seconds) => r2((100 * seconds) / PERIOD);
+  const frames = [];
+  for (let round = 0; round < ROUNDS; round++) {
+    const t0 = round * ROUND + (round === 0 ? 0 : EPS);
+    const tIn = round * ROUND + 0.16 * ROUND;
+    const tOut = round * ROUND + 0.84 * ROUND;
+    const t1 = (round + 1) * ROUND - (round === ROUNDS - 1 ? 0 : EPS);
+    frames.push(`${pct(t0)}%{transform:translate(var(--x${round}),var(--y${round}));opacity:0;animation-timing-function:${EASE_IN}}`);
+    frames.push(`${pct(tIn)}%{transform:translate(0,0);opacity:1}`);
+    frames.push(`${pct(tOut)}%{transform:translate(0,0);opacity:1;animation-timing-function:${EASE_OUT}}`);
+    frames.push(`${pct(t1)}%{transform:translate(var(--x${round}),var(--y${round}));opacity:0}`);
+  }
+  return `@keyframes fly{${frames.join('')}}`;
+}
+
 /** Return an 880×260 SVG for a theme object (e.g. THEMES.dark). No I/O. */
 export function hero(t, seed = 20261216) {
-  const W = 880, H = 260, CYCLE = 12;
+  const W = 880, H = 260;
   const rnd = rng(seed);
   const P = 7, D = 5.4;
-  const periods = [13, 17, 19, 23, 29, 31];
   const chars = [...CONTENT.name];
   const span = ((chars.length - 1) * 8 + 6) * P;
   const X0 = (W - span) / 2, Y0 = 40;
@@ -55,14 +79,14 @@ export function hero(t, seed = 20261216) {
     });
   });
 
-  const name = targets.map(({ x, y }, i) => {
+  const name = targets.map(({ x, y }) => {
     const u = (x - X0) / span;
-    const sx = rnd() * W - x, sy = rnd() * H - y;
-    const delay = 0.1 + 0.9 * u + rnd() * 0.3;
-    // Local origin is the glyph target. R · T · R⁻¹ rotates the displacement
-    // while cancelling the square's rotation. No extra random draws: the
-    // original scatter, convergence delays and background stay seed-stable.
-    return `<g transform="translate(${x} ${y})" style="--p:${periods[i % periods.length]}s"><g class="o"><g class="d" style="--sx:${r1(sx)}px;--sy:${r1(sy)}px;--d:${r2(delay)}s"><g class="u"><rect class="n" x="${-D / 2}" y="${-D / 2}" width="${D}" height="${D}" rx="1.2" style="--w:${r2(0.9 * u)}s"/></g></g></g></g>`;
+    const dirs = Array.from({ length: ROUNDS }, () => [r1(rnd() * W - x), r1(rnd() * H - y)]);
+    const delay = r2(0.1 + 0.9 * u + rnd() * 0.3);
+    const vars = dirs.map(([sx, sy], round) => `--x${round}:${sx}px;--y${round}:${sy}px`).join(';');
+    // A single element with a single translate animation: no per-dot
+    // rotation group, and the colour comes from the shared .g-name glow.
+    return `<g transform="translate(${x} ${y})"><rect class="n d" x="${-D / 2}" y="${-D / 2}" width="${D}" height="${D}" rx="1.2" style="${vars};--d:${delay}s"/></g>`;
   }).join('\n');
 
   const noise = Array.from({ length: 70 }, () => {
@@ -83,24 +107,22 @@ export function hero(t, seed = 20261216) {
     .map(([n, c]) => `<tspan fill="${c}">●</tspan> ${esc(n)}`)
     .join('    ');
 
-  // Each rotation is exactly one full turn with linear timing. Its own
-  // endpoints match; prime periods intentionally run independently of cv.
-  // Static defaults show the complete name, including under reduced motion.
-  const css = `.n{fill:${t.a}}
+  // The whole name glows together on one shared animation (281 dots read it
+  // through `currentColor`) instead of each dot running its own colour and
+  // scale keyframes. Static defaults show the complete name in a solid
+  // colour, including under reduced motion.
+  const css = `.n{fill:currentColor}.g-name{color:${t.a}}
 @media (prefers-reduced-motion:no-preference){
-.o,.u{transform-box:view-box;transform-origin:0 0;animation:rot var(--p) linear infinite}
-.u{animation-direction:reverse}
-.d{animation:cv ${CYCLE}s linear var(--d) infinite both}
-.n{transform-box:fill-box;transform-origin:center;animation:rp ${CYCLE}s ease-in-out var(--w) infinite both}
+.d{animation:fly ${PERIOD}s linear var(--d) infinite both}
+.g-name{animation:glow ${ROUND}s ease-in-out infinite}
 .nz{animation:dr var(--t) ease-in-out var(--o) infinite alternate}
-@keyframes rot{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@keyframes cv{0%{transform:translate(var(--sx),var(--sy));opacity:0;animation-timing-function:cubic-bezier(.16,.84,.24,1)}16%{transform:translate(0,0);opacity:1}84%{transform:translate(0,0);opacity:1;animation-timing-function:cubic-bezier(.6,0,.8,.4)}100%{transform:translate(var(--sx),var(--sy));opacity:0}}
-@keyframes rp{0%,35%,45%,60%,70%,100%{fill:${t.a};transform:scale(1)}40%,65%{fill:${t.b};transform:scale(1.5)}}
+${flyKeyframes()}
+@keyframes glow{0%,35%,45%,60%,70%,100%{color:${t.a}}40%,65%{color:${t.b}}}
 @keyframes dr{to{transform:translate(var(--dx),var(--dy))}}
 }`;
   const body = `${axes}
 ${noise}
-${name}
+<g class="g-name">${name}</g>
 <text class="m" x="${W / 2}" y="150" text-anchor="middle" font-size="19" font-weight="700" fill="${t.text}">${esc(CONTENT.skills.join(' · '))}</text>
 <text class="m" x="${W / 2}" y="182" text-anchor="middle" font-size="13" fill="${t.text}" xml:space="preserve">${langs}</text>
 <text class="m" x="${W / 2}" y="207" text-anchor="middle" font-size="12.5" fill="${t.muted}">${esc(CONTENT.tools.join(' · '))}</text>`;
