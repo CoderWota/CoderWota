@@ -13,6 +13,20 @@ export const C = {
   head: '#fff3b8', tail: '#e5483d', tailOff: '#7a2f2a', stack: '#2c2e33',
 };
 
+/**
+ * Plain colour schemes for the diesel railcar; none carries lettering or an
+ * operator mark. `upper`/`lower` are the window band and skirt, `stripe` the
+ * thin line between them, and the `S` variants their shaded edges and frames.
+ */
+export const LIVERIES = {
+  seaside: { upper: C.ivory, upperS: C.ivoryS, stripe: C.stripe, lower: C.blue, lowerS: C.blueS },
+  vermilion: { upper: '#d8532c', upperS: '#a93b1c', stripe: '#8f2f17', lower: '#d8532c', lowerS: '#a93b1c' },
+  express: { upper: '#efe3c4', upperS: '#cdbf9c', stripe: '#a93b1c', lower: '#d8532c', lowerS: '#a93b1c' },
+  emerald: { upper: '#efe9d4', upperS: '#cbc5ac', stripe: '#1d6b4a', lower: '#3fa26f', lowerS: '#2c7f55' },
+  canary: { upper: '#f4d35a', upperS: '#c19a2c', stripe: '#8a6a1c', lower: '#f4d35a', lowerS: '#c19a2c' },
+};
+export const LIVERY_NAMES = Object.keys(LIVERIES);
+
 // Sprite palette (one character per colour).
 export const PAL = {
   h: '#2a221e', H: '#5a3a26', y: '#cfcfca', s: '#f2c9a2', S: '#d6a37c', e: '#2a221e',

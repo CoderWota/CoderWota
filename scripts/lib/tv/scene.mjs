@@ -1,5 +1,5 @@
 import { Pix } from '../pix.mjs';
-import { C } from './palette.mjs';
+import { C, LIVERIES } from './palette.mjs';
 import { SW, SH, HORIZON, POSTS, BENCHES, TRAIN_L, DOOR_X } from './layout.mjs';
 export function background(rnd) {
   const p = new Pix(SW, SH);
@@ -104,23 +104,25 @@ export function foreground(rnd) {
 }
 
 // A KiHa 40-style diesel railcar seen from the side, front (cab) on the left.
-export function railcar() {
+// The livery only recolours the body; doors, lights and the roof are shared.
+export function railcar(livery = LIVERIES.seaside) {
   const L = TRAIN_L, p = new Pix(L, 31);
+  const { upper, upperS, stripe, lower, lowerS } = livery;
   // Roof: exhaust stack and a row of ventilators.
   p.rect(44, 0, 2, 3, C.stack).rect(44, 0, 2, 1, C.dark);
   for (const x of [16, 30, 58, 72, 86, 100, 114, 128]) p.rect(x, 2, 3, 1, C.roofTS).set(x + 1, 1, C.roofTS);
   p.rect(3, 3, L - 6, 1, C.roofT).rect(1, 4, L - 2, 1, C.roofT).rect(0, 5, L, 1, C.roofTS);
-  // Body: ivory over light blue with a thin darker stripe.
-  p.rect(0, 6, L, 14, C.ivory).rect(0, 20, L, 1, C.stripe).rect(0, 21, L, 5, C.blue).rect(0, 26, L, 1, C.blueS);
-  for (const x of [0, L - 1]) p.rect(x, 6, 1, 14, C.ivoryS).rect(x, 21, 1, 6, C.blueS);
+  // Body: window band over skirt with a thin darker stripe.
+  p.rect(0, 6, L, 14, upper).rect(0, 20, L, 1, stripe).rect(0, 21, L, 5, lower).rect(0, 26, L, 1, lowerS);
+  for (const x of [0, L - 1]) p.rect(x, 6, 1, 14, upperS).rect(x, 21, 1, 6, lowerS);
   // Underframe and bogies, mostly behind the platform edge.
   p.rect(2, 27, L - 4, 1, C.under2);
   for (const [x, w] of [[36, 34], [76, 22], [102, 10]]) p.rect(x, 28, w, 2, C.underL);
   for (const x of [12, 118]) p.rect(x, 28, 18, 3, C.dark).rect(x + 2, 29, 4, 1, C.underL).rect(x + 12, 29, 4, 1, C.underL);
   // Windows: two-stage passenger windows, small cab windows, a frosted toilet window.
   const win = (x, w, h, frosted = false) => {
-    p.rect(x - 1, 8, w + 2, h + 2, C.ivoryS).rect(x, 9, w, h, frosted ? C.frost : C.glass);
-    if (!frosted) p.rect(x, 9, w, 1, C.glassL).set(x, 10, C.glassL).rect(x, 12, w, 1, C.ivoryS);
+    p.rect(x - 1, 8, w + 2, h + 2, upperS).rect(x, 9, w, h, frosted ? C.frost : C.glass);
+    if (!frosted) p.rect(x, 9, w, 1, C.glassL).set(x, 10, C.glassL).rect(x, 12, w, 1, upperS);
   };
   win(4, 5, 6);
   win(L - 9, 5, 6);
@@ -129,16 +131,16 @@ export function railcar() {
   // Doors near each end.
   const door = (x) => {
     for (let y = 7; y <= 26; y++) {
-      const s = y >= 20 ? C.blueS : C.ivoryS;
+      const s = y >= 20 ? lowerS : upperS;
       p.set(x, y, s).set(x + 6, y, s);
     }
-    p.rect(x, 7, 7, 1, C.ivoryS).rect(x + 2, 9, 3, 8, C.glass).rect(x + 2, 9, 3, 1, C.glassL);
+    p.rect(x, 7, 7, 1, upperS).rect(x + 2, 9, 3, 8, C.glass).rect(x + 2, 9, 3, 1, C.glassL);
   };
   door(DOOR_X);
   door(L - 19);
   // Headlight at the front, tail light at the rear.
   p.rect(0, 8, 2, 1, C.head).set(0, 23, C.tailOff);
-  p.set(L - 1, 8, C.ivoryS).rect(L - 2, 23, 2, 1, C.tail);
+  p.set(L - 1, 8, upperS).rect(L - 2, 23, 2, 1, C.tail);
 
   const opening = (w) => {
     const layer = new Pix(L, 31);

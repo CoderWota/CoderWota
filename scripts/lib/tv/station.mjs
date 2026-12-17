@@ -8,6 +8,7 @@ import { CHAR_W, CHAR_SIT_H, CHAR_WALK_H, characterDefinitions, characterStyle }
 import { createStory, personAt, trainAt, WALK_FPS } from './story.mjs';
 import { ambient } from './ambient.mjs';
 import { daylight, nightOpacity } from './daylight.mjs';
+import { LIVERIES, LIVERY_NAMES } from './palette.mjs';
 
 const HALF_W = CHAR_W >> 1;
 
@@ -46,8 +47,10 @@ function peopleLayers(story, clock) {
 }
 
 function trains(story, clock) {
+  // Doors and lights are livery-independent; only the body is drawn once per colour scheme.
   const car = railcar();
-  const defs = `<defs><g id="railcar-body">${car.body.svg()}</g><g id="railcar-half">${car.half.svg()}</g><g id="railcar-full">${car.full.svg()}</g><g id="railcar-light">${car.lights.svg()}</g></defs>`;
+  const bodies = LIVERY_NAMES.map(name => `<g id="railcar-body-${name}">${railcar(LIVERIES[name]).body.svg()}</g>`).join('');
+  const defs = `<defs>${bodies}<g id="railcar-half">${car.half.svg()}</g><g id="railcar-full">${car.full.svg()}</g><g id="railcar-light">${car.lights.svg()}</g></defs>`;
   const body = [], lights = [], smoke = [];
   for (const e of story.episodes) {
     const mirrored = e.direction === 1 ? ` transform="translate(${e.width} 0) scale(-1 1)"` : '';
@@ -62,7 +65,7 @@ function trains(story, clock) {
       const x = trainAt(e, time);
       return x === null ? null : [x, TRAIN_Y];
     };
-    body.push(track(clock, consist(`<use href="#railcar-body"/>${door('half')}${door('full')}`), position, { rate: 15, id: `train-${e.id}` }));
+    body.push(track(clock, consist(`<use href="#railcar-body-${e.livery}"/>${door('half')}${door('full')}`), position, { rate: 15, id: `train-${e.id}` }));
     lights.push(track(clock, consist('<use href="#railcar-light"/>'), position, { rate: 15, id: `train-light-${e.id}` }));
     for (const offset of [0, 0.6, 1.2]) {
       smoke.push(track(clock, spr(SPRITES.puffL).svg(), time => {

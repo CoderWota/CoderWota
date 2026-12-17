@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createStory, personAt, trainAt } from '../scripts/lib/tv/story.mjs';
 import { SEATS, POSTS, BENCHES, DOOR_FEET_Y, TRAIN_L, SW } from '../scripts/lib/tv/layout.mjs';
 import { ROLES, ROLE_TRAITS } from '../scripts/lib/tv/characters.mjs';
+import { LIVERY_NAMES } from '../scripts/lib/tv/palette.mjs';
 
 for (const seed of [0, 1, 7, 40, 20261216, 0xffffffff]) test(`story invariants for seed ${seed}`, () => {
   const story = createStory(seed);
@@ -38,6 +39,8 @@ for (const seed of [0, 1, 7, 40, 20261216, 0xffffffff]) test(`story invariants f
   }
   for (const e of story.episodes) {
     // One railcar, fully on screen at its stop, so it leaves exactly as it arrived.
+    assert.ok(LIVERY_NAMES.includes(e.livery));
+    if (e.id) assert.notEqual(e.livery, story.episodes[e.id - 1].livery);
     assert.equal(e.width, TRAIN_L);
     assert.ok(e.stopX >= 0 && e.stopX + e.width <= SW);
     const doors = [15, 132].map(x => e.stopX + (e.direction === -1 ? x : e.width - 1 - x));
@@ -81,13 +84,15 @@ test('walkers step on a steady 8 fps four-frame cycle at four pixels per frame',
 });
 
 test('many generated stories fit their period and offer train variety', () => {
-  const variants = new Set();
+  const variants = new Set(), liveries = new Set();
   for (let seed = 0; seed < 200; seed++) {
     const story = createStory(seed);
     assert.ok(story.settledAt < 263);
     for (const e of story.episodes) variants.add(e.direction);
+    for (const e of story.episodes) liveries.add(e.livery);
   }
   assert.equal(variants.size, 2);
+  assert.deepEqual([...liveries].sort(), [...LIVERY_NAMES].sort());
   assert.deepEqual(createStory(40), createStory(40));
   assert.notDeepEqual(createStory(40), createStory(41));
 });

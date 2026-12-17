@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { render, updateReadme } from '../scripts/render.mjs';
+import { railcar } from '../scripts/lib/tv/scene.mjs';
+import { LIVERIES, LIVERY_NAMES } from '../scripts/lib/tv/palette.mjs';
 
 const attribute = (tag, name) => tag.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1];
 
@@ -45,6 +47,21 @@ test('every generated SMIL animation has independently verified seam and pixel m
     }
     assert.ok(count > 80);
   }
+});
+
+test('every railcar livery recolours the same silhouette and the render uses them', () => {
+  const shape = car => car.body.px.map(Boolean).join();
+  const reference = railcar(LIVERIES.seaside);
+  const bodies = new Set();
+  for (const [name, livery] of Object.entries(LIVERIES)) {
+    const car = railcar(livery);
+    assert.equal(shape(car), shape(reference), `${name} changes the railcar shape`);
+    bodies.add(car.body.svg());
+    assert.ok(car.body.px.includes(livery.upper) && car.body.px.includes(livery.lower), `${name} is not painted`);
+  }
+  assert.equal(bodies.size, LIVERY_NAMES.length);
+  const svg = render().outputs['tv-light.svg'];
+  for (const name of LIVERY_NAMES) assert.ok(svg.includes(`id="railcar-body-${name}"`), `${name} is not defined`);
 });
 
 test('README metadata refresh is idempotent and changes with art', () => {

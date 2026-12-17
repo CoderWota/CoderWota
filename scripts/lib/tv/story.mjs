@@ -1,11 +1,12 @@
 import { rng } from '../rng.mjs';
 import { ROLES, ROLE_TRAITS } from './characters.mjs';
+import { LIVERY_NAMES } from './palette.mjs';
 import { STORY_PERIOD, SEATS, PASSAGES, WALK_Y, DOOR_FEET_Y, TRAIN_L, SW } from './layout.mjs';
 
 /** @typedef {{role:string, hair:string, hairstyle:string, skin:string, top:string, bottoms:string, accessory:string, sailor:boolean}} Look */
 /** @typedef {{time:number, x:number, feet:number, pose:string, walk?:boolean}} Key */
 /** @typedef {{id:number, look:Look, habit:string, keys:Key[]}} Person */
-/** @typedef {{id:number, direction:number, width:number, stopX:number, passage:number, arrival:number, stop:number, open:number, close:number, depart:number, end:number}} Episode */
+/** @typedef {{id:number, livery:string, direction:number, width:number, stopX:number, passage:number, arrival:number, stop:number, open:number, close:number, depart:number, end:number}} Episode */
 // Walking speed in pixels per second: a whole number of pixels per 1/8 s walk frame.
 const SPEED = 32;
 /** Walk frames per second, shared with the renderer's sampling rate. */
@@ -80,7 +81,9 @@ export function createStory(seed = 40) {
     const doors = [15, TRAIN_L - 16];
     const aligned = doors.map(x => direction === -1 ? x : width - 1 - x).sort((a, b) => Math.abs(passage - a - 24) - Math.abs(passage - b - 24))[0];
     const arrival = cursor + quiet, stop = arrival + arriving, depart = stop + dwell;
-    const episode = { id: i, direction, width, passage, stopX: passage - aligned, arrival, stop, open: stop + 0.4, close: depart - 0.4, depart, end: depart + departing };
+    // Each visit brings a different colour scheme from the one before it.
+    const livery = random.pick(LIVERY_NAMES.filter(name => name !== episodes.at(-1)?.livery));
+    const episode = { id: i, livery, direction, width, passage, stopX: passage - aligned, arrival, stop, open: stop + 0.4, close: depart - 0.4, depart, end: depart + departing };
     episodes.push(episode);
     let slot = episode.open + 0.15;
     const reserve = (id, route, action) => {
