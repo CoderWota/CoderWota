@@ -25,11 +25,11 @@ function dotsOf(svg) {
 for (const [mode, theme] of Object.entries(THEMES)) {
   test(`${mode}: accessible label, console text, and SVG budget`, () => {
     const svg = hero(theme);
-    const label = 'CoderWota. ML Modeling, Causal Inference, MLOps, Frontend. Languages: Python, SQL, TypeScript. Tools: PyTorch, LightGBM, Spark, Snowflake, Databricks, AWS, Docker. Animated: scattered data points converge into the name in a console font, then scatter again, in a loop.';
+    const label = 'CoderWota. AI Engineering, ML Modeling, MLOps, Full Stack. Languages: Python, SQL, TypeScript. Tools: PyTorch, LightGBM, Spark, Snowflake, Databricks, AWS, Docker. Animated: scattered data points converge into the name in a console font, then scatter again, in a loop.';
     assert.ok(svg.includes(`role="img" aria-label="${label}"`));
     assert.ok(svg.includes(`<title>${label}</title>`));
-    assert.ok(svg.includes('ML Modeling · Causal Inference · MLOps · Frontend</text>'));
-    assert.equal(CONTENT.skills[0], 'ML Modeling');
+    assert.ok(svg.includes('AI Engineering · ML Modeling · MLOps · Full Stack</text>'));
+    assert.equal(CONTENT.skills[0], 'AI Engineering');
     assert.match(svg, /width="880" height="260" viewBox="0 0 880 260"/);
     const texts = [...svg.matchAll(/<text\b([^>]*)>/g)];
     assert.equal(texts.length, 3);

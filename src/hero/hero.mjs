@@ -3,7 +3,7 @@ import { rng } from '../core/rng.mjs';
 import { esc } from '../core/svg.mjs';
 export const CONTENT = {
   name: 'CoderWota',
-  skills: ['ML Modeling', 'Causal Inference', 'MLOps', 'Frontend'],
+  skills: ['AI Engineering', 'ML Modeling', 'MLOps', 'Full Stack'],
   // [name, GitHub linguist colour]
   languages: [
     ['Python', '#3572A5'],
