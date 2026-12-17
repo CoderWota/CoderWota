@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Clock, tween } from '../src/core/clock.mjs';
+import { Clock, track } from '../src/core/clock.mjs';
 import { Pix } from '../src/core/pix.mjs';
 import { rng } from '../src/core/rng.mjs';
 
@@ -11,8 +11,20 @@ test('clock rejects seam errors, fractional pixels and invalid wraps', () => {
   assert.throws(() => clock.discrete('transform', [[0, '0 0'], [7, '10 0']], { type: 'translate', wrap: [11, 0] }), /wrap/);
   assert.throws(() => clock.discrete('opacity', [[0, 0], [4, 1], [3, 0], [7, 0]]), /increase/);
   assert.throws(() => new Clock(0), /positive/);
-  assert.throws(() => tween('opacity', [0, 1], { period: 2 }), /seam/);
   assert.match(clock.discrete('opacity', [[0, 0], [3, 1], [7, 0]]), /keyTimes="0;0.4285714;1"/);
+});
+
+test('track() relies on off-screen parking for binary visibility, keeping opacity animation only for real fades', () => {
+  const clock = new Clock(4);
+  // Binary visibility (on, off, on): no opacity animate is needed, since the
+  // position track already parks the sprite outside the scene while hidden.
+  const binary = track(clock, '<rect/>', (t) => (t >= 1 && t < 3 ? [5, 6] : null));
+  assert.doesNotMatch(binary, /attributeName="opacity"/);
+  assert.match(binary, /opacity="1"/);
+  assert.match(binary, /transform="translate\(-400 -400\)"/);
+  // A genuine fade (a non-0/1 alpha appears at some point) keeps its opacity animation.
+  const fading = track(clock, '<rect/>', (t) => (t >= 1 && t < 3 ? [5, 6, Math.max(0, 1 - (t - 1) / 2)] : null));
+  assert.match(fading, /attributeName="opacity"/);
 });
 
 test('pixel path rectangles reconstruct a clipped raster without overlap', () => {

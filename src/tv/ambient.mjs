@@ -1,13 +1,13 @@
 import { Clock, track } from '../core/clock.mjs';
 import { Pix } from '../core/pix.mjs';
-import { SW, SH } from './layout.mjs';
+import { SW, SH, TICK_RATE } from './layout.mjs';
 import { C } from './palette.mjs';
 import { SPRITES, spr } from './sprites.mjs';
 
 const mirror = rows => rows.map(row => [...row].reverse().join(''));
 
 // Pose clocks share the movement clock, including its forced t=0 endpoint.
-function poses(clock, bodies, pose, rate = 4) {
+function poses(clock, bodies, pose, rate = TICK_RATE) {
   return Object.entries(bodies).map(([name, body]) => {
     const frames = clock.sample(t => Number(pose(t) === name), rate);
     return `<g data-pose="${name}" opacity="${frames[0][1]}">${clock.discrete('opacity', frames)}${body}</g>`;
@@ -43,7 +43,7 @@ function gull(random) {
     const beat = (t - start + phase + cadence) % cadence;
     return beat < 1.5 && Math.floor(beat * 4) % 2 === 0 ? 'flap' : 'glide';
   };
-  return track(clock, poses(clock, { flap, glide }, pose, 8), state, { id: 'gull', rate: 8 });
+  return track(clock, poses(clock, { flap, glide }, pose), state, { id: 'gull', rate: TICK_RATE });
 }
 
 function ferry(random) {
@@ -71,7 +71,7 @@ function ferry(random) {
     if (t < start || t >= start + duration) return null;
     const x = Math.round(-36 + (SW + 72) * (t - start) / duration);
     return [reverse ? SW - 32 - x : x, 52, 1];
-  }, { id: 'ferry', rate: 4 });
+  }, { id: 'ferry', rate: TICK_RATE });
 }
 
 function glints(random) {
@@ -164,7 +164,7 @@ function cat(random) {
       : t < 48 ? rest : rest + (SW + 16 - rest) * (t - 48) / 44;
     return [reverse ? SW - 14 - Math.round(x) : Math.round(x), 94, 1];
   };
-  return track(clock, poses(clock, bodies, pose), state, { id: 'cat', rate: 4 });
+  return track(clock, poses(clock, bodies, pose), state, { id: 'cat', rate: TICK_RATE });
 }
 
 /** Scene-local layers: sky before foreground; front after foreground/people. */

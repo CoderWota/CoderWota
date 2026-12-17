@@ -1,7 +1,7 @@
 import { rng } from '../core/rng.mjs';
 import { Clock, track } from '../core/clock.mjs';
 import { Pix } from '../core/pix.mjs';
-import { TV, TRAIN_L, TRAIN_Y } from './layout.mjs';
+import { TV, TRAIN_L, TRAIN_Y, TRAIN_TICK_RATE } from './layout.mjs';
 import { background, foreground, railcar } from './scene.mjs';
 import { SPRITES, spr } from './sprites.mjs';
 import { CHAR_W, CHAR_SIT_H, CHAR_WALK_H, characterDefinitions, characterStyle } from './characters.mjs';
@@ -65,8 +65,8 @@ function trains(story, clock) {
       const x = trainAt(e, time);
       return x === null ? null : [x, TRAIN_Y];
     };
-    body.push(track(clock, consist(`<use href="#railcar-body-${e.livery}"/>${door('half')}${door('full')}`), position, { rate: 15, id: `train-${e.id}` }));
-    lights.push(track(clock, consist('<use href="#railcar-light"/>'), position, { rate: 15, id: `train-light-${e.id}` }));
+    body.push(track(clock, consist(`<use href="#railcar-body-${e.livery}"/>${door('half')}${door('full')}`), position, { rate: TRAIN_TICK_RATE, id: `train-${e.id}` }));
+    lights.push(track(clock, consist('<use href="#railcar-light"/>'), position, { rate: TRAIN_TICK_RATE, id: `train-light-${e.id}` }));
     for (const offset of [0, 0.6, 1.2]) {
       smoke.push(track(clock, spr(SPRITES.puffL).svg(), time => {
         const age = time - (e.depart - 0.6 + offset), x = trainAt(e, time);

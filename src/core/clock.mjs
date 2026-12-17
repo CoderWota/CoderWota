@@ -36,21 +36,21 @@ export class Clock {
   }
 }
 
-/** Continuous animation is reserved for vector casing effects. */
-export function tween(attr, values, { period, tag = 'animate', type, keyTimes, tile }) {
-  if (values[0] !== values.at(-1) && !tile) throw new Error('Vector animation seam');
-  if (tile) {
-    const a = values[0].split(' ').map(Number), b = values.at(-1).split(' ').map(Number);
-    if (a.some((v, i) => b[i] - v !== tile[i])) throw new Error('Vector wrap seam');
-  }
-  return `<${tag} attributeName="${attr}"${type ? ` type="${type}"` : ''} dur="${period}s" repeatCount="indefinite"${keyTimes ? ` keyTimes="${keyTimes.join(';')}"` : ''} values="${values.join(';')}"${tile ? ` data-wrap="${tile.join(' ')}"` : ''}/>`;
-}
-
-/** Render a bounded sprite track. Hidden relocation occurs outside the glass. */
+/**
+ * Render a bounded sprite track. Hidden relocation parks the sprite well
+ * outside the scene (and so outside the CRT's clip path), which is why a
+ * binary 0/1 visibility schedule needs no opacity animation of its own: the
+ * clip already hides it whenever its position is parked. Only a genuine
+ * fade (anything other than plain 0/1, e.g. smoke dissipating) still
+ * animates opacity.
+ */
 export function track(clock, body, state, { rate = 8, id } = {}) {
   const frames = clock.sample(state, rate);
   const initial = frames[0][1] ?? [-400, -400, 0];
   const positions = frames.map(([t, v]) => [t, `${v?.[0] ?? -400} ${v?.[1] ?? -400}`]);
   const visibility = frames.map(([t, v]) => [t, v ? (v[2] ?? 1) : 0]);
-  return `<g${id ? ` data-track="${esc(id)}"` : ''} transform="translate(${initial[0]} ${initial[1]})" opacity="${initial[2] ?? 1}">${clock.discrete('transform', positions, { type: 'translate' })}${clock.discrete('opacity', visibility)}${body}</g>`;
+  const binary = visibility.every(([, v]) => v === 0 || v === 1);
+  const opacityAnim = binary ? '' : clock.discrete('opacity', visibility);
+  const staticOpacity = binary ? 1 : (initial[2] ?? 1);
+  return `<g${id ? ` data-track="${esc(id)}"` : ''} transform="translate(${initial[0]} ${initial[1]})" opacity="${staticOpacity}">${clock.discrete('transform', positions, { type: 'translate' })}${opacityAnim}${body}</g>`;
 }

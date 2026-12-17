@@ -106,26 +106,26 @@ test('gull, ferry and cat hide their offscreen respawns and retain independent p
     const { sky, front } = ambient(rng(seed));
     for (const [id, svg, period, width] of [['gull', sky, 41, 10], ['ferry', sky, 151, 32], ['cat', front, 97, 14]]) {
       const head = trackHead(svg, id), motion = head.find(a => a.type === 'translate');
-      const visibility = head.find(a => a.attributeName === 'opacity');
       assert.equal(motion.dur, `${period}s`);
-      assert.equal(visibility.dur, `${period}s`);
-      assert.equal(at(visibility, 0), '0');
-      assert.equal(at(visibility, period), '0');
+      // Binary visibility needs no opacity animate at all: hiding is the
+      // shared off-screen parking sentinel, which the CRT clip hides on its own.
+      assert.equal(head.find(a => a.attributeName === 'opacity'), undefined);
       const positions = values(motion).map(v => v.split(' ').map(Number));
-      const times = motion.keyTimes.split(';').map(t => Number(t) * period);
+      const parked = ([x, y]) => x === -400 && y === -400;
+      assert.ok(parked(positions[0]));
+      assert.ok(parked(positions.at(-1)));
       let visibleCount = 0;
       positions.forEach(([x, y], i) => {
-        if (at(visibility, times[i]) === '1' && x + width > 0 && x < SW) {
-          visibleCount++;
+        if (!parked([x, y])) {
           assert.ok(y >= 0 && y < SH);
+          if (x + width > 0 && x < SW) visibleCount++;
         }
-        if (i && Math.abs(x - positions[i - 1][0]) > 8) {
-          const outside = xx => xx + width <= 0 || xx >= SW;
-          assert.ok(outside(x) && outside(positions[i - 1][0]), `${id} teleported in view`);
+        if (i && !parked([x, y]) && !parked(positions[i - 1])) {
+          assert.ok(Math.abs(x - positions[i - 1][0]) <= 8, `${id} teleported while active`);
         }
       });
       assert.ok(visibleCount > 40, `${id} never crosses the scene`);
-      const active = positions.filter((_, i) => at(visibility, times[i]) === '1');
+      const active = positions.filter((p) => !parked(p));
       assert.ok(active[0][0] + width <= 0 || active[0][0] >= SW);
       assert.ok(active.at(-1)[0] + width <= 0 || active.at(-1)[0] >= SW);
     }
