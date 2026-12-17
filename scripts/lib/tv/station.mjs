@@ -5,7 +5,7 @@ import { TV, TRAIN_L, TRAIN_Y } from './layout.mjs';
 import { background, foreground, railcar } from './scene.mjs';
 import { SPRITES, spr } from './sprites.mjs';
 import { CHAR_W, CHAR_SIT_H, CHAR_WALK_H, characterDefinitions, characterStyle } from './characters.mjs';
-import { createStory, personAt, trainAt } from './story.mjs';
+import { createStory, personAt, trainAt, WALK_FPS } from './story.mjs';
 import { ambient } from './ambient.mjs';
 import { daylight, nightOpacity } from './daylight.mjs';
 
@@ -28,13 +28,13 @@ function peopleLayers(story, clock) {
   for (const person of story.people) {
     const role = person.look.role;
     const attributes = `style="${characterStyle(person.look)}" data-role="${role}" data-hairstyle="${person.look.hairstyle}"`;
-    for (const pose of ['sit', 'walkA', 'walkB']) {
+    for (const pose of ['sit', 'walkC', 'walkA', 'walkB']) {
       const shape = `<g ${attributes}><use href="#${role}-${pose}"/>${pose === 'sit' ? idle(person) : ''}</g>`;
       bodies.push(track(clock, shape, (time) => {
         const state = personAt(person, time);
         if (!state || state.pose !== pose) return null;
         return [state.x - HALF_W, state.feet - (pose === 'sit' ? CHAR_SIT_H - 1 : CHAR_WALK_H - 1)];
-      }, { rate: 12, id: `person-${person.id}-${pose}` }));
+      }, { rate: WALK_FPS, id: `person-${person.id}-${pose}` }));
     }
     if (person.habit === 'phone') phones.push(track(clock, '<path fill="#b9f5ea" d="M6 9h1v2H6z"/>', (time) => {
       const state = personAt(person, time);
@@ -51,7 +51,7 @@ function trains(story, clock) {
   const body = [], lights = [], smoke = [];
   for (const e of story.episodes) {
     const mirrored = e.direction === 1 ? ` transform="translate(${e.width} 0) scale(-1 1)"` : '';
-    const consist = (svg) => `<g${mirrored}>${Array.from({ length: e.cars }, (_, n) => `<g transform="translate(${n * (TRAIN_L + 2)} 0)">${svg}</g>`).join('')}</g>`;
+    const consist = (svg) => `<g${mirrored}>${svg}</g>`;
     const door = (kind) => {
       const full = kind === 'full';
       const active = time => full ? time >= e.open + 0.15 && time < e.close - 0.15 : time >= e.open && time < e.open + 0.15 || time >= e.close - 0.15 && time < e.close;

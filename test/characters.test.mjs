@@ -6,7 +6,7 @@ import {
 } from '../scripts/lib/tv/characters.mjs';
 import { SPRITES } from '../scripts/lib/tv/sprites.mjs';
 
-const POSES = ['sit', 'walkA', 'walkB'];
+const POSES = ['sit', 'walkC', 'walkA', 'walkB'];
 const LOOK = { hair: '#583a2e', skin: '#bd8664', top: '#ce5143', bottoms: '#34495f', accessory: 'none', sailor: false };
 const defs = characterDefinitions();
 const groups = new Map([...defs.matchAll(/<g id="([^"]+)">([\s\S]*?)<\/g>/g)].map(([, id, body]) => [id, body]));
@@ -83,13 +83,29 @@ test('all poses reconstruct on their 10px chibi integer grid and keep feet ancho
   }
 });
 
-test('identity and costume are consistent across poses, with two distinct strides', () => {
+test('identity and costume are consistent across poses, with a natural lifted-foot stride', () => {
   const silhouettes = new Set();
+  const dark = '#1c1c1f';
   for (const role of ROLES) {
-    const [sit, walkA, walkB] = POSES.map(pose => reconstruct(role, pose));
+    const [sit, walkC, walkA, walkB] = POSES.map(pose => reconstruct(role, pose));
     assert.deepEqual(sit.slice(0, CHAR_CORE_H), walkA.slice(0, CHAR_CORE_H), `${role}: seated identity changes`);
-    assert.deepEqual(walkA.slice(0, CHAR_CORE_H), walkB.slice(0, CHAR_CORE_H), `${role}: walking identity changes`);
-    assert.notDeepEqual(walkA.slice(CHAR_CORE_H), walkB.slice(CHAR_CORE_H), `${role}: walking stride is static`);
+    for (const frame of [walkC, walkB]) {
+      assert.deepEqual(walkA.slice(0, CHAR_CORE_H), frame.slice(0, CHAR_CORE_H), `${role}: walking identity changes`);
+    }
+    const legs = frame => frame.slice(CHAR_CORE_H);
+    assert.notDeepEqual(legs(walkA), legs(walkC), `${role}: left-lift frame equals the neutral frame`);
+    assert.notDeepEqual(legs(walkB), legs(walkC), `${role}: right-lift frame equals the neutral frame`);
+    assert.notDeepEqual(legs(walkA), legs(walkB), `${role}: walking stride is static`);
+    // Legs stay under the hips: the feet row never splays outside columns 2..7.
+    for (const frame of [walkC, walkA, walkB]) {
+      const feet = frame.at(-1);
+      assert.ok([0, 1, 8, 9].every(x => !feet[x]), `${role}: feet splay outside the hips`);
+    }
+    // Exactly one foot touches the ground per lifted frame: left lifts in A, right in B.
+    const grounded = (frame, columns) => columns.some(x => frame.at(-1)[x] === dark);
+    assert.ok(grounded(walkC, [2, 3]) && grounded(walkC, [6, 7]), `${role}: neutral feet are not both down`);
+    assert.ok(!grounded(walkA, [2, 3]) && grounded(walkA, [6, 7]), `${role}: walkA must lift the left foot`);
+    assert.ok(grounded(walkB, [2, 3]) && !grounded(walkB, [6, 7]), `${role}: walkB must lift the right foot`);
     silhouettes.add(JSON.stringify(sit));
   }
   assert.equal(silhouettes.size, ROLES.length);

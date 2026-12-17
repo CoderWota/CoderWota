@@ -168,26 +168,33 @@ const CORES = {
   ],
 };
 
+// Walking lower bodies (6 rows) keep the legs under the hips. The stride is shown
+// by lifting one foot a pixel (walkA: left, walkB: right) between neutral frames
+// (walkC), instead of splaying the legs apart.
 const LOWER = {
   pants: {
     sit: ['..pppppp..', '..pp..pp..', '..pp..pp..', '..kk..kk..'],
-    walkB: ['..pppppp..', '..pppppp..', '..pp..pp..', '..pp..pp..', '..pp..pp..', '..kk..kk..'],
-    walkA: ['..pppppp..', '..pppppp..', '.pp....pp.', '.pp....pp.', '.pp....pp.', '.kk....kk.'],
+    walkC: ['..pppppp..', '..pppppp..', '..pp..pp..', '..pp..pp..', '..pp..pp..', '..kk..kk..'],
+    walkA: ['..pppppp..', '..pppppp..', '..pp..pp..', '..pp..pp..', '..kk..pp..', '......kk..'],
+    walkB: ['..pppppp..', '..pppppp..', '..pp..pp..', '..pp..pp..', '..pp..kk..', '..kk......'],
   },
   sailor: {
     sit: ['.nnNnnNnn.', '..ss..ss..', '..nn..nn..', '..kk..kk..'],
-    walkB: ['.nnNnnNnn.', '.nNnnnnNn.', '..ss..ss..', '..nn..nn..', '..nn..nn..', '..kk..kk..'],
-    walkA: ['.nnNnnNnn.', '.nNnnnnNn.', '..ss..ss..', '.nn....nn.', '.nn....nn.', '.kk....kk.'],
+    walkC: ['.nnNnnNnn.', '.nNnnnnNn.', '..ss..ss..', '..nn..nn..', '..nn..nn..', '..kk..kk..'],
+    walkA: ['.nnNnnNnn.', '.nNnnnnNn.', '..ss..ss..', '..nn..nn..', '..kk..nn..', '......kk..'],
+    walkB: ['.nnNnnNnn.', '.nNnnnnNn.', '..ss..ss..', '..nn..nn..', '..nn..kk..', '..kk......'],
   },
   skirt: {
     sit: ['..pppppp..', '..ss..ss..', '..ss..ss..', '..kk..kk..'],
-    walkB: ['..pppppp..', '..pppppp..', '..ss..ss..', '..ss..ss..', '..ss..ss..', '..kk..kk..'],
-    walkA: ['..pppppp..', '..pppppp..', '..ss..ss..', '.ss....ss.', '.ss....ss.', '.kk....kk.'],
+    walkC: ['..pppppp..', '..pppppp..', '..ss..ss..', '..ss..ss..', '..ss..ss..', '..kk..kk..'],
+    walkA: ['..pppppp..', '..pppppp..', '..ss..ss..', '..ss..ss..', '..kk..ss..', '......kk..'],
+    walkB: ['..pppppp..', '..pppppp..', '..ss..ss..', '..ss..ss..', '..ss..kk..', '..kk......'],
   },
   robe: {
     sit: ['..wwwrrw..', '..wWwwrw..', '.wwWwwWww.', '..kk..kk..'],
-    walkB: ['..wwwrrw..', '..wWwwrw..', '..wWwwWw..', '.wwWwwWww.', '.wwWwwWww.', '..kk..kk..'],
-    walkA: ['..wwwrrw..', '..wWwwrw..', '..wWwwWw..', '.wwWwwWww.', 'wwwWwwWwww', '.kk....kk.'],
+    walkC: ['..wwwrrw..', '..wWwwrw..', '..wWwwWw..', '.wwWwwWww.', '.wwWwwWww.', '..kk..kk..'],
+    walkA: ['..wwwrrw..', '..wWwwrw..', '..wWwwWw..', '.wwWwwWww.', '.wwWwwWww.', '......kk..'],
+    walkB: ['..wwwrrw..', '..wWwwrw..', '..wWwwWw..', '.wwWwwWww.', '.wwWwwWww.', '..kk......'],
   },
 };
 
@@ -260,7 +267,7 @@ export function characterDefinitions() {
   ], ACCESSORIES)}<path fill="var(--tote)" d="M1 10h1v2h-1zM0 11h3v3h-3z"/><path fill="var(--case)" d="M8 10h1v2h-1zM7 11h3v3h-3z"/><path fill="var(--clasp)" d="M8 12h1v1h-1z"/></g>`);
   for (const role of ROLES) {
     const kind = role === 'schoolgirl' ? 'sailor' : role === 'ol' ? 'skirt' : role === 'jesus' ? 'robe' : 'pants';
-    for (const pose of ['sit', 'walkA', 'walkB']) {
+    for (const pose of ['sit', 'walkC', 'walkA', 'walkB']) {
       defs.push(`<g id="${role}-${pose}"><use href="#char-core-${role}"/><use href="#char-${kind}-${pose}" y="${CHAR_CORE_H}"/><use href="#char-accessories"/><use href="#char-hairstyle"/></g>`);
     }
   }

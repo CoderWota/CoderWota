@@ -5,8 +5,13 @@ import { STORY_PERIOD, SEATS, PASSAGES, WALK_Y, DOOR_FEET_Y, TRAIN_L, SW } from 
 /** @typedef {{role:string, hair:string, hairstyle:string, skin:string, top:string, bottoms:string, accessory:string, sailor:boolean}} Look */
 /** @typedef {{time:number, x:number, feet:number, pose:string, walk?:boolean}} Key */
 /** @typedef {{id:number, look:Look, habit:string, keys:Key[]}} Person */
-/** @typedef {{id:number, cars:number, direction:number, width:number, stopX:number, passage:number, arrival:number, stop:number, open:number, close:number, depart:number, end:number}} Episode */
-const SPEED = 40;
+/** @typedef {{id:number, direction:number, width:number, stopX:number, passage:number, arrival:number, stop:number, open:number, close:number, depart:number, end:number}} Episode */
+// Walking speed in pixels per second: a whole number of pixels per 1/8 s walk frame.
+const SPEED = 32;
+/** Walk frames per second, shared with the renderer's sampling rate. */
+export const WALK_FPS = 8;
+// Front-facing cycle: feet together, left foot lifted, feet together, right foot lifted.
+const WALK_CYCLE = ['walkC', 'walkA', 'walkC', 'walkB'];
 const HABITS = ['doze', 'read', 'phone', 'legs', 'look'];
 const distance = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 const duration = (route) => route.slice(1).reduce((sum, p, i) => sum + distance(route[i], p) / SPEED, 0);
@@ -70,12 +75,12 @@ export function createStory(seed = 40) {
     const occupied = seats.map((id, seat) => ({ id, seat })).filter(p => p.id !== null);
     const boarder = occupied.length && random.chance(0.8) ? random.pick(occupied) : null;
     const passage = boarder ? (SEATS[boarder.seat] < 90 ? PASSAGES[0] : PASSAGES[1]) : random.pick(PASSAGES);
-    const cars = random.chance(0.3) ? 2 : 1, width = cars * TRAIN_L + (cars - 1) * 2;
-    const direction = random.chance(0.5) ? -1 : 1;
-    const doors = Array.from({ length: cars }, (_, car) => [15, TRAIN_L - 16].map(x => x + car * (TRAIN_L + 2))).flat();
+    // A single railcar: it leaves exactly as it arrived and is fully on screen while stopped.
+    const width = TRAIN_L, direction = random.chance(0.5) ? -1 : 1;
+    const doors = [15, TRAIN_L - 16];
     const aligned = doors.map(x => direction === -1 ? x : width - 1 - x).sort((a, b) => Math.abs(passage - a - 24) - Math.abs(passage - b - 24))[0];
     const arrival = cursor + quiet, stop = arrival + arriving, depart = stop + dwell;
-    const episode = { id: i, cars, direction, width, passage, stopX: passage - aligned, arrival, stop, open: stop + 0.4, close: depart - 0.4, depart, end: depart + departing };
+    const episode = { id: i, direction, width, passage, stopX: passage - aligned, arrival, stop, open: stop + 0.4, close: depart - 0.4, depart, end: depart + departing };
     episodes.push(episode);
     let slot = episode.open + 0.15;
     const reserve = (id, route, action) => {
@@ -152,7 +157,7 @@ export function personAt(person, time) {
     x = Math.round(x + (next.x - x) * u);
     feet = Math.round(feet + (next.feet - feet) * u);
   }
-  return { x, feet, pose: key.pose === 'walk' ? (Math.floor(time * 5) % 2 ? 'walkA' : 'walkB') : key.pose };
+  return { x, feet, pose: key.pose === 'walk' ? WALK_CYCLE[Math.round(time * WALK_FPS) % WALK_CYCLE.length] : key.pose };
 }
 
 export function trainAt(e, time) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStory, personAt, trainAt } from '../scripts/lib/tv/story.mjs';
-import { SEATS, POSTS, BENCHES, DOOR_FEET_Y } from '../scripts/lib/tv/layout.mjs';
+import { SEATS, POSTS, BENCHES, DOOR_FEET_Y, TRAIN_L, SW } from '../scripts/lib/tv/layout.mjs';
 import { ROLES, ROLE_TRAITS } from '../scripts/lib/tv/characters.mjs';
 
 for (const seed of [0, 1, 7, 40, 20261216, 0xffffffff]) test(`story invariants for seed ${seed}`, () => {
@@ -37,8 +37,10 @@ for (const seed of [0, 1, 7, 40, 20261216, 0xffffffff]) test(`story invariants f
     }
   }
   for (const e of story.episodes) {
-    const doorLocals = Array.from({ length: e.cars }, (_, n) => [15, 132].map(x => n * 150 + x)).flat();
-    const doors = doorLocals.map(x => e.stopX + (e.direction === -1 ? x : e.width - 1 - x));
+    // One railcar, fully on screen at its stop, so it leaves exactly as it arrived.
+    assert.equal(e.width, TRAIN_L);
+    assert.ok(e.stopX >= 0 && e.stopX + e.width <= SW);
+    const doors = [15, 132].map(x => e.stopX + (e.direction === -1 ? x : e.width - 1 - x));
     assert.ok(doors.includes(e.passage));
     // Ten-pixel chibi sprites (x - 5 .. x + 4) fit between posts and benches at the boarding lane.
     assert.ok(POSTS.every(x => e.passage + 4 < x - 2 || e.passage - 5 > x + 4));
@@ -59,14 +61,33 @@ for (const seed of [0, 1, 7, 40, 20261216, 0xffffffff]) test(`story invariants f
   }
 });
 
+test('walkers step on a steady 8 fps four-frame cycle at four pixels per frame', () => {
+  const story = createStory(40), cycle = ['walkC', 'walkA', 'walkC', 'walkB'];
+  let frames = 0;
+  for (const person of story.people) {
+    let previous = null;
+    for (let n = 0; n < story.period * 8; n++) {
+      const state = personAt(person, n / 8);
+      if (state?.pose.startsWith('walk')) {
+        assert.equal(state.pose, cycle[n % 4]);
+        const moved = previous && previous.pose.startsWith('walk') ? Math.hypot(state.x - previous.x, state.feet - previous.feet) : null;
+        if (moved !== null && moved > 0) assert.ok(moved <= 4, `jump of ${moved}px`);
+        frames++;
+      }
+      previous = state;
+    }
+  }
+  assert.ok(frames > 300);
+});
+
 test('many generated stories fit their period and offer train variety', () => {
   const variants = new Set();
   for (let seed = 0; seed < 200; seed++) {
     const story = createStory(seed);
     assert.ok(story.settledAt < 263);
-    for (const e of story.episodes) variants.add(`${e.cars}:${e.direction}`);
+    for (const e of story.episodes) variants.add(e.direction);
   }
-  assert.equal(variants.size, 4);
+  assert.equal(variants.size, 2);
   assert.deepEqual(createStory(40), createStory(40));
   assert.notDeepEqual(createStory(40), createStory(41));
 });
