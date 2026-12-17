@@ -50,6 +50,12 @@ export function createStory(seed = 40) {
   selected.forEach((s, i) => { seats[s] = person(s, i === 0); });
   const initialSeats = [...seats];
 
+  /**
+   * @param {number} id
+   * @param {number} start
+   * @param {Array<[number, number]>} route
+   * @param {{ kind?: string, episode?: number|null, fromSeat?: number|null, toSeat?: number|null }} [options]
+   */
   const move = (id, start, route, { kind, episode = null, fromSeat = null, toSeat = null } = {}) => {
     const keys = people[id].keys;
     let at = start;

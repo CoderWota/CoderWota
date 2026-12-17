@@ -17,6 +17,11 @@ export class Clock {
     });
   }
 
+  /**
+   * @param {string} attr
+   * @param {Array<any[]>} frames
+   * @param {{ type?: string, wrap?: number[] }} [options]
+   */
   discrete(attr, frames, { type, wrap } = {}) {
     if (frames.length < 2 || frames[0][0] !== 0 || frames.at(-1)[0] !== this.period) throw new Error('Frames must span the clock');
     const values = frames.map(([, v]) => String(v));
@@ -43,6 +48,12 @@ export class Clock {
  * clip already hides it whenever its position is parked. Only a genuine
  * fade (anything other than plain 0/1, e.g. smoke dissipating) still
  * animates opacity.
+ */
+/**
+ * @param {Clock} clock
+ * @param {string} body
+ * @param {(t: number) => (number[] | null | undefined)} state
+ * @param {{ rate?: number, id?: string }} [options]
  */
 export function track(clock, body, state, { rate = 8, id } = {}) {
   const frames = clock.sample(state, rate);

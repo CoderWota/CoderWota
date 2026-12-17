@@ -32,7 +32,13 @@ export class Pix {
     }
   }
 
-  // ASCII art: each character is a palette key, '.' is transparent.
+  /**
+   * ASCII art: each character is a palette key, '.' is transparent.
+   * @param {number} x
+   * @param {number} y
+   * @param {string[]} rows
+   * @param {Record<string, string>} pal
+   */
   sprite(x, y, rows, pal) {
     rows.forEach((row, j) => [...row].forEach((ch, i) => {
       if (ch === '.') return;

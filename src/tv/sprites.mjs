@@ -25,5 +25,6 @@ export const SPRITES = {
   cloud3: ['....oooooooo........', '.ooooooooooooooooo..', '..OOOOOOOOOOOOOOOOOO'],
 };
 
+/** @param {string[]} rows @param {Record<string, string>} [pal] */
 export const spr = (rows, pal = PAL) => new Pix(Math.max(...rows.map(r => r.length)), rows.length).sprite(0, 0, rows, pal);
 

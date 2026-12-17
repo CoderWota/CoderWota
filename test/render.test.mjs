@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { render, updateReadme } from '../src/build.mjs';
 import { railcar } from '../src/tv/scene.mjs';
 import { LIVERIES, LIVERY_NAMES } from '../src/tv/palette.mjs';
+import { TV_LABEL } from '../src/tv/casing.mjs';
 
 const attribute = (tag, name) => tag.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1];
 
@@ -65,11 +66,13 @@ test('every railcar livery recolours the same silhouette and the render uses the
 });
 
 test('README metadata refresh is idempotent and changes with art', () => {
-  const source = '<img alt="CoderWota. Old label." src="./assets/hero-light.svg?v=old">';
+  const source = '<img alt="CoderWota. Old label." src="./assets/hero-light.svg?v=old">\n'
+    + '<img alt="Retro TV playing a stale, out of date label." src="./assets/tv-light.svg?v=old">';
   const { outputs } = render();
   const result = updateReadme(source, outputs);
   assert.match(result, /ML Modeling/);
   assert.match(result, /\.svg\?v=[a-f0-9]{8}/);
+  assert.ok(result.includes(`alt="${TV_LABEL}"`), 'TV alt text was not refreshed');
   assert.equal(updateReadme(result, outputs), result);
   assert.notEqual(updateReadme(source, { ...outputs, extra: 'changed' }), result);
 });

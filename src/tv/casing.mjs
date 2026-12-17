@@ -1,5 +1,9 @@
 import { TV, SW, SH, TICK_RATE } from './layout.mjs';
 import { Clock, esc } from '../core/clock.mjs';
+
+/** Shared with `build.mjs`, so the README's TV `alt` text never drifts from the card's own label. */
+export const TV_LABEL = 'Retro TV playing a pixel-art seaside station. Unbranded diesel trains, a varied cast of waiting passengers, a ferry, a cat, and changing daylight play on independent seamless loops.';
+
 export function tv(t, scene) {
   const { W, H, SX, SY, S } = TV;
   const sw = SW * S, sh = SH * S;
@@ -59,9 +63,8 @@ ${grill}
 <circle cx="790" cy="529" r="12" fill="url(#led)">${led}</circle>
 <circle cx="790" cy="529" r="3.5" fill="#4ade80"/>`;
 
-  const label = 'Retro TV playing a pixel-art seaside station. Unbranded diesel trains, a varied cast of waiting passengers, a ferry, a cat, and changing daylight play on independent seamless loops.';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
-<title>${esc(label)}</title>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(TV_LABEL)}">
+<title>${esc(TV_LABEL)}</title>
 ${body}
 </svg>
 `;

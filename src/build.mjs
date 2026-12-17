@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { hero, CONTENT, THEMES } from './hero/hero.mjs';
 import { station } from './tv/station.mjs';
-import { tv } from './tv/casing.mjs';
+import { tv, TV_LABEL } from './tv/casing.mjs';
 import { DEFAULT_SEED, BUDGETS } from './config.mjs';
 
 export { DEFAULT_SEED };
@@ -26,7 +26,8 @@ export function updateReadme(readme, outputs) {
   const hash = createHash('sha256');
   for (const svg of Object.values(outputs)) hash.update(svg);
   const stamp = hash.digest('hex').slice(0, 8);
-  const label = `${CONTENT.name}. ${CONTENT.skills.join(', ')}. Languages: ${CONTENT.languages.map(([name]) => name).join(', ')}. Tools: ${CONTENT.tools.join(', ')}.`;
+  const heroLabel = `${CONTENT.name}. ${CONTENT.skills.join(', ')}. Languages: ${CONTENT.languages.map(([name]) => name).join(', ')}. Tools: ${CONTENT.tools.join(', ')}.`;
   return readme.replace(/\.svg\?v=[\w-]+/g, `.svg?v=${stamp}`)
-    .replace(/alt="CoderWota\.[^"]*"/, `alt="${label}"`);
+    .replace(/alt="CoderWota\.[^"]*"/, `alt="${heroLabel}"`)
+    .replace(/alt="Retro TV playing[^"]*"/, `alt="${TV_LABEL}"`);
 }

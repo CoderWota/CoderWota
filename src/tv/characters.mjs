@@ -240,6 +240,7 @@ const PALETTE = {
 const HAIR_PALETTE = { h: 'var(--hair)', H: 'var(--hair-shade)', r: '#d6453d' };
 const ACCESSORIES = { b: 'var(--backpack)' };
 
+/** @param {string[]} rows @param {Record<string, string>} [palette] */
 function raster(rows, palette = PALETTE) {
   if (!rows.every(row => row.length === CHAR_W)) throw new Error(`Character rows must be ${CHAR_W} pixels wide`);
   return new Pix(CHAR_W, rows.length).sprite(0, 0, rows, palette).svg();

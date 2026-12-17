@@ -6,13 +6,15 @@ The profile cards are generated with Node.js 22 or newer and built-in Node modul
 npm run render
 npm run render -- --seed 12345
 npm test
+npm run typecheck
+npm run coverage
 npm run check
 npm run preview
 ```
 
-`npm run render [-- --seed N]` writes the light and dark hero and TV SVGs to `assets/` and refreshes the generated image cache stamps in the root `README.md`. Omit `--seed` for the default reproducible output. Use an unsigned 32-bit integer for `N`; keep the default seed when checking whether committed generated files are current.
+`npm run render [-- --seed N]` writes the light and dark hero and TV SVGs to `assets/` and refreshes the generated image cache stamps and `alt` text in the root `README.md`. Omit `--seed` for the default reproducible output. Use an unsigned 32-bit integer for `N`; keep the default seed when checking whether committed generated files are current.
 
-`npm test` runs the Node test suite. `npm run check` runs the combined repository checks defined in `package.json`. CI runs `npm test`, then `npm run render`, then `git diff --exit-code -- assets README.md` so stale generated cards fail validation. CI uses Node 22, read-only repository permissions, and official GitHub Actions pinned to verified release commit hashes. It does not publish anything.
+`npm test` runs the Node test suite. `npm run typecheck` runs TypeScript (the sole devDependency) over the JSDoc in `src/` and `scripts/`, in `checkJs` mode without `strict`, so it catches real type mismatches without requiring an annotation on every internal helper; `types/node-shim.d.ts` hand-declares the small slice of Node builtins this project uses instead of depending on `@types/node`. `npm run coverage` runs the same tests with `--experimental-test-coverage --test-coverage-lines=90`. `npm run check` runs the combined repository checks defined in `package.json`. CI runs on a Node 22 and 24 matrix: `npm ci`, `npm run typecheck`, `npm run coverage`, then `npm run render`, then `git diff --exit-code -- assets README.md` so stale generated cards fail validation. CI uses read-only repository permissions, a concurrency group that cancels superseded runs, and official GitHub Actions pinned to verified release commit hashes. It does not publish anything.
 
 `npm run preview` runs `node scripts/preview.mjs`. The server binds only to `127.0.0.1`, defaults to port 4400, and prints its local URL. Override the port with `npm run preview -- 4401` or the `PORT` environment variable. Port 0 requests an available ephemeral port. The preview follows the system light/dark preference and loads the cards as images, matching the README embedding model. Regenerate the cards and refresh the page after editing the generator.
 
@@ -51,6 +53,7 @@ scripts/render.mjs   CLI only: argument parsing, filesystem writes, --check stal
 | `src/tv/station.mjs` | Layer composition, train consists, doors, smoke, passenger poses, and lights. |
 | `src/tv/ambient.mjs` | Independent ferry, cat, gull, and cloud activity. |
 | `src/tv/daylight.mjs` | Daylight changes on a clock independent of the train story. |
+| `types/node-shim.d.ts` | Hand-written ambient types for the Node builtins `npm run typecheck` needs, so TypeScript stays the only devDependency. |
 
 ## Deterministic variety
 
@@ -81,6 +84,7 @@ Each layer closes its own loop. The different periods create deterministic varie
 
 The generated SVGs are plain `<img>` content with no runtime JavaScript, so "performance" means how much main-thread work the browser spends servicing the embedded SMIL/CSS animation on every frame, which matters most on low-end devices. `test/perf-budget.test.mjs` enforces these rules on the generated output:
 
-- No continuously running animation (`calcMode` other than `discrete`, or a `tween()`-based tile loop) is allowed inside the TV card. Every change is a discrete step, so the browser can go idle between ticks.
-- Every discrete `keyTime` lands on a shared tick grid (1/8 s; train motion uses 1/16 s, an exact subdivision), so unrelated layers tend to change on the same frame instead of each forcing its own repaint.
-- The hero card animates each dot with a single element and a single shared-gradient colour sweep, not one animation per visual effect per dot.
+- No continuously running animation (any `calcMode` other than `discrete`) is allowed inside the TV card. Every change is a discrete step, so the browser can go idle between ticks. `src/core/clock.mjs`'s `track()` also skips emitting an opacity animation for sprites whose visibility is purely binary, since off-screen position parking plus the CRT's `clip-path` already hides them; only a genuine fade (e.g. smoke) still animates opacity.
+- Train motion and the independent ambient sprites (gull, ferry, cat), plus the TV casing's rolling scan band and power LED, sample on a shared discrete tick grid (`TICK_RATE`/`TRAIN_TICK_RATE` in `src/tv/layout.mjs`: 1/8 s, with train motion on the exact 1/16 s subdivision), so these layers tend to change on the same frame instead of each forcing its own repaint. Layers with their own fixed timings that don't need to coincide with anything else (door open/close, smoke puff aging, character blinks) keep independent schedules.
+- The hero card animates each dot with a single element and a single shared `.g-name` colour-glow animation (dots read it through `currentColor`), not one animation per visual effect per dot.
+- An animation-count ceiling and file-size guards catch regressions that would otherwise only show up as a slower probe reading.
