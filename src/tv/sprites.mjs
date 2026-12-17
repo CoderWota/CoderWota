@@ -1,4 +1,4 @@
-import { Pix } from '../pix.mjs';
+import { Pix } from '../core/pix.mjs';
 import { PAL } from './palette.mjs';
 
 // Non-character scene sprites (smoke puffs, seabirds, clouds).

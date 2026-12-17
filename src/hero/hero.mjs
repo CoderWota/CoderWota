@@ -1,5 +1,6 @@
 /** Standalone, deterministic SVG hero. Animation runs entirely in CSS. */
-import { rng } from './rng.mjs';
+import { rng } from '../core/rng.mjs';
+import { esc } from '../core/svg.mjs';
 export const CONTENT = {
   name: 'CoderWota',
   skills: ['ML Modeling', 'Causal Inference', 'MLOps', 'Frontend'],
@@ -18,7 +19,6 @@ export const THEMES = {
 };
 
 const MONO = `ui-monospace, SFMono-Regular, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace`;
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const r1 = (n) => Math.round(n * 10) / 10;
 const r2 = (n) => Math.round(n * 100) / 100;
 

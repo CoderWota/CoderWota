@@ -1,4 +1,4 @@
-import { Pix } from '../pix.mjs';
+import { Pix } from '../core/pix.mjs';
 import { PAL } from './palette.mjs';
 
 export const CHAR_W = 10;

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Clock, tween } from '../scripts/lib/clock.mjs';
-import { Pix } from '../scripts/lib/pix.mjs';
-import { rng } from '../scripts/lib/rng.mjs';
+import { Clock, tween } from '../src/core/clock.mjs';
+import { Pix } from '../src/core/pix.mjs';
+import { rng } from '../src/core/rng.mjs';
 
 test('clock rejects seam errors, fractional pixels and invalid wraps', () => {
   const clock = new Clock(7);

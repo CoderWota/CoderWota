@@ -1,4 +1,4 @@
-import { Pix } from '../pix.mjs';
+import { Pix } from '../core/pix.mjs';
 import { C, LIVERIES } from './palette.mjs';
 import { SW, SH, HORIZON, POSTS, BENCHES, TRAIN_L, DOOR_X } from './layout.mjs';
 export function background(rnd) {

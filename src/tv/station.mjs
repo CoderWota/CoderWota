@@ -1,6 +1,6 @@
-import { rng } from '../rng.mjs';
-import { Clock, track } from '../clock.mjs';
-import { Pix } from '../pix.mjs';
+import { rng } from '../core/rng.mjs';
+import { Clock, track } from '../core/clock.mjs';
+import { Pix } from '../core/pix.mjs';
 import { TV, TRAIN_L, TRAIN_Y } from './layout.mjs';
 import { background, foreground, railcar } from './scene.mjs';
 import { SPRITES, spr } from './sprites.mjs';

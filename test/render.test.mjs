@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { render, updateReadme } from '../scripts/render.mjs';
-import { railcar } from '../scripts/lib/tv/scene.mjs';
-import { LIVERIES, LIVERY_NAMES } from '../scripts/lib/tv/palette.mjs';
+import { render, updateReadme } from '../src/build.mjs';
+import { railcar } from '../src/tv/scene.mjs';
+import { LIVERIES, LIVERY_NAMES } from '../src/tv/palette.mjs';
 
 const attribute = (tag, name) => tag.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1];
 

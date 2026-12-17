@@ -1,5 +1,6 @@
-export const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const number = (n) => String(Math.round(n * 1e7) / 1e7);
+import { esc, formatNumber } from './svg.mjs';
+
+export { esc };
 
 /** Independent animation clock. Pixel translations are always discrete. */
 export class Clock {
@@ -31,7 +32,7 @@ export class Clock {
     const kept = frames.filter(([, v], i) => i === 0 || i === frames.length - 1 || String(v) !== values[i - 1]);
     if (new Set(values).size === 1) return '';
     const tag = type ? 'animateTransform' : 'animate';
-    return `<${tag} attributeName="${attr}"${type ? ` type="${type}"` : ''} dur="${this.period}s" repeatCount="indefinite" calcMode="discrete" keyTimes="${kept.map(([t]) => number(t / this.period)).join(';')}" values="${kept.map(([, v]) => esc(v)).join(';')}"${wrap ? ` data-wrap="${wrap.join(' ')}"` : ''}/>`;
+    return `<${tag} attributeName="${attr}"${type ? ` type="${type}"` : ''} dur="${this.period}s" repeatCount="indefinite" calcMode="discrete" keyTimes="${kept.map(([t]) => formatNumber(t / this.period)).join(';')}" values="${kept.map(([, v]) => esc(v)).join(';')}"${wrap ? ` data-wrap="${wrap.join(' ')}"` : ''}/>`;
   }
 }
 

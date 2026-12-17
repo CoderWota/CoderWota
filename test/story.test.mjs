@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createStory, personAt, trainAt } from '../scripts/lib/tv/story.mjs';
-import { SEATS, POSTS, BENCHES, DOOR_FEET_Y, TRAIN_L, SW } from '../scripts/lib/tv/layout.mjs';
-import { ROLES, ROLE_TRAITS } from '../scripts/lib/tv/characters.mjs';
-import { LIVERY_NAMES } from '../scripts/lib/tv/palette.mjs';
+import { createStory, personAt, trainAt } from '../src/tv/story.mjs';
+import { SEATS, POSTS, BENCHES, DOOR_FEET_Y, TRAIN_L, SW } from '../src/tv/layout.mjs';
+import { ROLES, ROLE_TRAITS } from '../src/tv/characters.mjs';
+import { LIVERY_NAMES } from '../src/tv/palette.mjs';
 
 for (const seed of [0, 1, 7, 40, 20261216, 0xffffffff]) test(`story invariants for seed ${seed}`, () => {
   const story = createStory(seed);

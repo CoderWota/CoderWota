@@ -1,5 +1,5 @@
-import { Clock } from '../clock.mjs';
-import { Pix } from '../pix.mjs';
+import { Clock } from '../core/clock.mjs';
+import { Pix } from '../core/pix.mjs';
 import { SW, SH } from './layout.mjs';
 import { C } from './palette.mjs';
 import { spr } from './sprites.mjs';

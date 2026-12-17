@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {
   CHAR_W, CHAR_CORE_H, CHAR_SIT_H, CHAR_WALK_H,
   ROLES, ROLE_TRAITS, characterDefinitions, characterStyle,
-} from '../scripts/lib/tv/characters.mjs';
-import { SPRITES } from '../scripts/lib/tv/sprites.mjs';
+} from '../src/tv/characters.mjs';
+import { SPRITES } from '../src/tv/sprites.mjs';
 
 const POSES = ['sit', 'walkC', 'walkA', 'walkB'];
 const LOOK = { hair: '#583a2e', skin: '#bd8664', top: '#ce5143', bottoms: '#34495f', accessory: 'none', sailor: false };

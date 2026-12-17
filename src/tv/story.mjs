@@ -1,4 +1,4 @@
-import { rng } from '../rng.mjs';
+import { rng } from '../core/rng.mjs';
 import { ROLES, ROLE_TRAITS } from './characters.mjs';
 import { LIVERY_NAMES } from './palette.mjs';
 import { STORY_PERIOD, SEATS, PASSAGES, WALK_Y, DOOR_FEET_Y, TRAIN_L, SW } from './layout.mjs';

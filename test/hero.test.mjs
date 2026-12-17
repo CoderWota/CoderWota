@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { hero, CONTENT, THEMES } from '../scripts/lib/hero.mjs';
+import { hero, CONTENT, THEMES } from '../src/hero/hero.mjs';
 
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 const cssOf = (svg) => svg.match(/<style>([\s\S]*?)<\/style>/)[1];

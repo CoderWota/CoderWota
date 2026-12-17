@@ -1,5 +1,5 @@
 import { TV, SW, SH } from './layout.mjs';
-import { tween, esc } from '../clock.mjs';
+import { tween, esc } from '../core/clock.mjs';
 export function tv(t, scene) {
   const { W, H, SX, SY, S } = TV;
   const sw = SW * S, sh = SH * S;

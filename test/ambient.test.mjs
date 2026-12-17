@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ambient } from '../scripts/lib/tv/ambient.mjs';
-import { daylight, DAYLIGHT_PERIOD, nightFrames, nightOpacity } from '../scripts/lib/tv/daylight.mjs';
-import { rng } from '../scripts/lib/rng.mjs';
-import { foreground } from '../scripts/lib/tv/scene.mjs';
-import { SW, SH } from '../scripts/lib/tv/layout.mjs';
+import { ambient } from '../src/tv/ambient.mjs';
+import { daylight, DAYLIGHT_PERIOD, nightFrames, nightOpacity } from '../src/tv/daylight.mjs';
+import { rng } from '../src/core/rng.mjs';
+import { foreground } from '../src/tv/scene.mjs';
+import { SW, SH } from '../src/tv/layout.mjs';
 
 const seeds = [0, 1, 42, 921, 0xffffffff];
 const attrs = text => Object.fromEntries([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, key, value]) => [key, value]));
