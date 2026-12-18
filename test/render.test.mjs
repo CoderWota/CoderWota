@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { render, updateReadme } from '../src/build.mjs';
+import { render, updateReadme, dailySeed, DEFAULT_SEED } from '../src/build.mjs';
+import { parseArgs } from '../scripts/render.mjs';
 import { railcar } from '../src/tv/scene.mjs';
 import { LIVERIES, LIVERY_NAMES } from '../src/tv/palette.mjs';
 import { TV_LABEL } from '../src/tv/casing.mjs';
@@ -65,14 +66,37 @@ test('every railcar livery recolours the same silhouette and the render uses the
   for (const name of LIVERY_NAMES) assert.ok(svg.includes(`id="railcar-body-${name}"`), `${name} is not defined`);
 });
 
-test('README metadata refresh is idempotent and changes with art', () => {
-  const source = '<img alt="CoderWota. Old label." src="./assets/hero-light.svg?v=old">\n'
-    + '<img alt="Retro TV playing a stale, out of date label." src="./assets/tv-light.svg?v=old">';
-  const { outputs } = render();
-  const result = updateReadme(source, outputs);
+test('README label refresh is idempotent and leaves image URLs alone', () => {
+  const url = 'https://raw.githubusercontent.com/CoderWota/CoderWota/art/hero-light.svg';
+  const source = `<img alt="CoderWota. Old label." src="${url}">\n`
+    + '<img alt="Retro TV playing a stale, out of date label." src="https://example.test/tv-light.svg">';
+  const result = updateReadme(source);
   assert.match(result, /ML Modeling/);
-  assert.match(result, /\.svg\?v=[a-f0-9]{8}/);
+  assert.ok(result.includes(`src="${url}"`), 'image URL was rewritten');
+  assert.ok(result.includes('src="https://example.test/tv-light.svg"'), 'image URL was rewritten');
   assert.ok(result.includes(`alt="${TV_LABEL}"`), 'TV alt text was not refreshed');
-  assert.equal(updateReadme(result, outputs), result);
-  assert.notEqual(updateReadme(source, { ...outputs, extra: 'changed' }), result);
+  assert.equal(updateReadme(result), result);
+});
+
+test('dailySeed is the UTC calendar date and changes at the UTC day boundary', () => {
+  assert.equal(dailySeed(new Date('2026-12-18T00:00:00Z')), 20261218);
+  assert.equal(dailySeed(new Date('2026-12-18T23:59:59Z')), 20261218);
+  assert.equal(dailySeed(new Date('2026-12-19T00:00:00Z')), 20261219);
+  assert.equal(dailySeed(new Date('2027-01-01T00:00:00Z')), 20270101);
+  assert.ok(Number.isInteger(dailySeed()) && dailySeed() <= 0xffffffff);
+  const [today, tomorrow] = [20261218, 20261219].map(seed => render(seed).outputs);
+  for (const name of Object.keys(today)) assert.notEqual(today[name], tomorrow[name], `${name} did not change`);
+});
+
+test('render CLI arguments: defaults, --today, --out, and invalid combinations', () => {
+  const now = new Date('2026-12-18T12:00:00Z');
+  assert.deepEqual(parseArgs([], now), { seed: DEFAULT_SEED, check: false, out: undefined });
+  assert.deepEqual(parseArgs(['--seed', '12345'], now), { seed: 12345, check: false, out: undefined });
+  assert.deepEqual(parseArgs(['--today', '--out', 'art'], now), { seed: 20261218, check: false, out: 'art' });
+  assert.equal(parseArgs(['--check'], now).check, true);
+  for (const bad of [['--today', '--seed', '7'], ['--check', '--out', 'x'], ['--out'], ['--out', '--check'],
+    ['--seed'], ['--seed', 'abc'], ['--bogus']]) {
+    assert.throws(() => parseArgs(bad, now), /Usage:/, bad.join(' '));
+  }
+  assert.throws(() => parseArgs(['--seed', '4294967296'], now), /unsigned 32-bit/);
 });

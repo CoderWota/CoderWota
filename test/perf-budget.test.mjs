@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { render } from '../src/build.mjs';
+import { render, dailySeed } from '../src/build.mjs';
 import { TICK_RATE, TRAIN_TICK_RATE } from '../src/tv/layout.mjs';
 
 const attrs = text => Object.fromEntries([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, key, value]) => [key, value]));
@@ -68,6 +68,26 @@ test('the hero card animates every dot through one shared class, not per-dot dec
     assert.equal((svg.match(/@keyframes /g) ?? []).length, 3, `${name}: expected exactly the fly/glow/dr keyframes`);
     assert.equal((svg.match(/\.g-name\{animation:glow/g) ?? []).length, 1, `${name}: glow must stay a single shared animation`);
     assert.equal((svg.match(/class="n d"/g) ?? []).length, 281);
+  }
+});
+
+// The daily workflow publishes a different seed every day, so the guards must
+// hold for any seed, not only the default one. Measured over 1500 consecutive
+// daily seeds from 2026-12-18: at most 264 TV animation elements, 351.8 KiB
+// per TV card and 82.2 KiB per hero card. These ceilings add roughly 8%
+// headroom and remain below the hard 450 / 120 KiB budgets enforced by render().
+test('daily seeds keep every card inside the performance budget', () => {
+  const seeds = [0, 0xffffffff];
+  for (let day = 0; day < 30; day++) seeds.push(dailySeed(new Date(Date.UTC(2026, 11, 18 + day))));
+  for (const seed of seeds) {
+    for (const [name, svg] of Object.entries(render(seed).outputs)) {
+      const kib = Buffer.byteLength(svg) / 1024;
+      if (name.startsWith('tv')) {
+        assert.ok(kib <= 380, `seed ${seed} ${name}: ${kib.toFixed(1)} KiB, guard is 380`);
+        const count = animations(svg).length;
+        assert.ok(count <= 285, `seed ${seed} ${name}: ${count} animation elements, guard is 285`);
+      } else assert.ok(kib <= 90, `seed ${seed} ${name}: ${kib.toFixed(1)} KiB, guard is 90`);
+    }
   }
 });
 

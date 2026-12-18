@@ -1,11 +1,10 @@
 /** Deterministic, zero-dependency SVG build. Nothing executes in the README. */
-import { createHash } from 'node:crypto';
 import { hero, CONTENT, THEMES } from './hero/hero.mjs';
 import { station } from './tv/station.mjs';
 import { tv, TV_LABEL } from './tv/casing.mjs';
-import { DEFAULT_SEED, BUDGETS } from './config.mjs';
+import { DEFAULT_SEED, BUDGETS, dailySeed } from './config.mjs';
 
-export { DEFAULT_SEED };
+export { DEFAULT_SEED, dailySeed };
 
 /** Pure build; filesystem writes belong to the CLI only. */
 export function render(seed = DEFAULT_SEED) {
@@ -22,12 +21,13 @@ export function render(seed = DEFAULT_SEED) {
   return { outputs, story };
 }
 
-export function updateReadme(readme, outputs) {
-  const hash = createHash('sha256');
-  for (const svg of Object.values(outputs)) hash.update(svg);
-  const stamp = hash.digest('hex').slice(0, 8);
+/**
+ * Refresh the README's accessible labels. The images themselves are served from
+ * the daily `art` branch at fixed URLs, so no cache stamp needs updating here.
+ */
+export function updateReadme(readme) {
   const heroLabel = `${CONTENT.name}. ${CONTENT.skills.join(', ')}. Languages: ${CONTENT.languages.map(([name]) => name).join(', ')}. Tools: ${CONTENT.tools.join(', ')}.`;
-  return readme.replace(/\.svg\?v=[\w-]+/g, `.svg?v=${stamp}`)
+  return readme
     .replace(/alt="CoderWota\.[^"]*"/, `alt="${heroLabel}"`)
     .replace(/alt="Retro TV playing[^"]*"/, `alt="${TV_LABEL}"`);
 }

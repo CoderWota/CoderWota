@@ -12,7 +12,9 @@ npm run check
 npm run preview
 ```
 
-`npm run render [-- --seed N]` writes the light and dark hero and TV SVGs to `assets/` and refreshes the generated image cache stamps and `alt` text in the root `README.md`. Omit `--seed` for the default reproducible output. Use an unsigned 32-bit integer for `N`; keep the default seed when checking whether committed generated files are current.
+`npm run render [-- --seed N]` writes the light and dark hero and TV SVGs to `assets/` and refreshes the `alt` text in the root `README.md`. Omit `--seed` for the default reproducible output. Use an unsigned 32-bit integer for `N`; keep the default seed when checking whether committed generated files are current. `assets/` is that default-seed reference render: CI verifies it and `npm run preview` serves it, but the README does not embed it (see Daily refresh).
+
+`node scripts/render.mjs --today` seeds from the current UTC date, and `--out DIR` writes only the four SVGs to `DIR`, leaving `assets/` and the README untouched. `--today` cannot be combined with `--seed`, and `--out` cannot be combined with `--check`.
 
 `npm test` runs the Node test suite. `npm run typecheck` runs TypeScript (the sole devDependency) over the JSDoc in `src/` and `scripts/`, in `checkJs` mode without `strict`, so it catches real type mismatches without requiring an annotation on every internal helper; `types/node-shim.d.ts` hand-declares the small slice of Node builtins this project uses instead of depending on `@types/node`. `npm run coverage` runs the same tests with `--experimental-test-coverage --test-coverage-lines=90`. `npm run check` runs the combined repository checks defined in `package.json`. CI runs on a Node 22 and 24 matrix: `npm ci`, `npm run typecheck`, `npm run coverage`, then `npm run render`, then `git diff --exit-code -- assets README.md` so stale generated cards fail validation. CI uses read-only repository permissions, a concurrency group that cancels superseded runs, and official GitHub Actions pinned to verified release commit hashes. It does not publish anything.
 
@@ -32,14 +34,24 @@ scripts/render.mjs   CLI only: argument parsing, filesystem writes, --check stal
 
 `src/build.mjs` and everything it imports is pure: given a seed, it always returns the same strings, and never touches the filesystem. Only `scripts/render.mjs` writes files, so the build is trivial to unit test and to call with a different seed (`--seed N`) without side effects.
 
+## Daily refresh
+
+A visitor sees one fixed, precomputed story, so variety across days comes from rendering with a different seed every day. `.github/workflows/daily-art.yml` runs at 00:05 UTC (and on manual dispatch, and on pushes to `main` that touch `src/`, `scripts/render.mjs`, or the workflow). It runs `npm test`, renders with `--today --out`, and publishes the four SVGs to the `art` branch.
+
+- **Seed**: `dailySeed()` in `src/config.mjs` is the UTC date as an integer (2026-12-18 is `20261218`). The seed comes from the run's own clock, so a delayed cron still picks the right day. Re-create any day's art locally with `node scripts/render.mjs --seed 20261218 --out some-dir`.
+- **No history growth**: the workflow creates a fresh repository in the output directory, makes one commit, and force-pushes it to `art`. The branch always has exactly one commit, older commits become unreachable, and `main` gets no daily commits.
+- **README**: the `<picture>` elements point at fixed `raw.githubusercontent.com/CoderWota/CoderWota/art/*.svg` URLs, so the README never changes for a daily refresh. GitHub's image proxy follows the raw host's short cache lifetime, so a new day appears within minutes.
+- **Guards for every seed**: `test/perf-budget.test.mjs` renders a sweep of daily seeds against animation-count and file-size ceilings. The ceilings were set from a 1500-day measurement plus about 8% headroom, because the stricter default-seed guards do not hold for every seed. `render()` still enforces the hard byte budgets, and the workflow publishes only after the tests pass.
+- **Permissions**: only the publish job has `contents: write`; it uses the built-in `GITHUB_TOKEN` and no third-party actions.
+
 ## Module map
 
 | Module | Responsibility |
 | --- | --- |
-| `scripts/render.mjs` | CLI entry point: argument parsing, writing `assets/` and `README.md`, `--check`. |
+| `scripts/render.mjs` | CLI entry point: argument parsing (`parseArgs`), writing `assets/` and `README.md` or an `--out` directory, `--check`. |
 | `scripts/preview.mjs` | Local preview page, strict asset routes, exported HTTP server factory, and guarded CLI. |
-| `src/config.mjs` | Single source for the default seed and the per-card byte budgets. |
-| `src/build.mjs` | Pure `render(seed)` and `updateReadme()`; the only module that combines hero + TV into file output. |
+| `src/config.mjs` | Single source for the default seed, `dailySeed()`, and the per-card byte budgets. |
+| `src/build.mjs` | Pure `render(seed)` and `updateReadme()` (alt text only); the only module that combines hero + TV into file output. |
 | `src/core/rng.mjs` | Seeded random source and deterministic selections used while generating the SVG. |
 | `src/core/clock.mjs` | Independent animation clocks, sampled tracks, and loop seam validation. Pixel movement uses discrete integer translations. |
 | `src/core/pix.mjs` | Pixel canvas, palette sprites, drawing primitives, and compact SVG path output. |
@@ -57,7 +69,7 @@ scripts/render.mjs   CLI only: argument parsing, filesystem writes, --check stal
 
 ## Deterministic variety
 
-Random choices are precomputed by the seeded generator. The resulting SVG contains a fixed schedule played by SVG/CSS animation; it does not generate fresh random choices at runtime or execute JavaScript in the README. The same seed and source produce the same files.
+Random choices are precomputed by the seeded generator. The resulting SVG contains a fixed schedule played by SVG/CSS animation; it does not generate fresh random choices at runtime or execute JavaScript in the README. The same seed and source produce the same files; a different seed produces a different story, which the daily workflow uses to change the cards every day.
 
 The TV layers have independent periods, so their relative phases change over successive story loops:
 
