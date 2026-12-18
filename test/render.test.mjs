@@ -100,3 +100,28 @@ test('render CLI arguments: defaults, --today, --out, and invalid combinations',
   }
   assert.throws(() => parseArgs(['--seed', '4294967296'], now), /unsigned 32-bit/);
 });
+
+test('the dozing elder shows a complete pixel Z above the head, not just two bars', () => {
+  const svg = render().outputs['tv-light.svg'];
+  const [, shadow, letter] = svg.match(/data-role="elder"[^>]*><use href="#elder-sit"\/><g opacity="0">(?:(?!<\/g>).)*?<path fill="#2f3d57" transform="translate\(1 1\)" d="([^"]+)"\/><path fill="#fff" d="([^"]+)"\/>/s) ?? [];
+  assert.ok(letter, 'elder has no sleep Z');
+  assert.equal(shadow, letter, 'the shadow must be the same glyph');
+  // Rasterise the glyph's rectangles to pixels. A path whose staircase edges
+  // coincide has zero area and silently drops the diagonal, so check the pixels.
+  const pixels = new Set();
+  for (const [, x, y, w, h] of letter.matchAll(/M(-?\d+) (-?\d+)h(\d+)v(\d+)H-?\d+z/g)) {
+    for (let dy = 0; dy < +h; dy++) for (let dx = 0; dx < +w; dx++) pixels.add(`${+x + dx},${+y + dy}`);
+  }
+  const rows = new Map();
+  for (const key of pixels) {
+    const [x, y] = key.split(',').map(Number);
+    rows.set(y, [...(rows.get(y) ?? []), x].sort((a, b) => a - b));
+  }
+  const ys = [...rows.keys()].sort((a, b) => a - b);
+  assert.equal(ys.length, 5, 'a 3×5 Z has five rows');
+  const x0 = Math.min(...[...pixels].map(key => Number(key.split(',')[0])));
+  const shape = ys.map(y => rows.get(y).map(x => x - x0).join(''));
+  assert.deepEqual(shape, ['012', '2', '1', '0', '012']);
+  // Entirely above the head (which starts at y 0), including the 1 px shadow.
+  assert.ok(ys.at(-1) + 1 <= 0, 'Z (with shadow) must stay above the head');
+});

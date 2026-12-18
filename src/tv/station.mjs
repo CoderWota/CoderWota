@@ -12,11 +12,18 @@ import { LIVERIES, LIVERY_NAMES } from './palette.mjs';
 
 const HALF_W = CHAR_W >> 1;
 
+// A pixel "Z" (3×5) floating above the head, with a navy 1 px drop shadow so the
+// white stays readable against the pale sky and wall. It sits above every seated
+// head, so neighbouring passengers (seats are 12 px apart) cannot cover it, and it
+// does not overlap the elder's pale hair. Each stroke is its own rectangle: a
+// single outline whose two diagonal staircases coincide has zero area.
+const SLEEP_Z = 'M7 -6h3v1H7zM9 -5h1v1H9zM8 -4h1v1H8zM7 -3h1v1H7zM7 -2h3v1H7z';
+
 function idle(person) {
   const clock = new Clock(7);
   const blink = (body, at, until) => `<g opacity="0">${clock.discrete('opacity', [[0, 0], [at, 1], [until, 0], [7, 0]])}${body}</g>`;
   switch (person.habit) {
-    case 'doze': return blink('<path fill="#fff" d="M8 -2h3v1h-1v1h-1v1h2v1H8V1h1V0h1v-1H8z"/>', 2, 4.5);
+    case 'doze': return blink(`<path fill="#2f3d57" transform="translate(1 1)" d="${SLEEP_Z}"/><path fill="#fff" d="${SLEEP_Z}"/>`, 2, 4.5);
     case 'read': return `<path fill="#ede8d6" d="M2 9h6v3H2z"/><path fill="#969b93" d="M4 9h2v3H4z"/>${blink('<path fill="#fff9e6" d="M5 8h2v4H5z"/>', 3, 3.4)}`;
     case 'phone': return '<path fill="#25303e" d="M6 8h2v4H6z"/><path fill="#9bd2d9" d="M6 9h1v2H6z"/>';
     case 'legs': return blink('<path fill="#1c1c1f" d="M1 14h2v1H1zM7 14h2v1H7z"/>', 2, 3.5);
