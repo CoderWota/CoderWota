@@ -16,6 +16,6 @@
     "check": "npm test && node scripts/render.mjs --check"
   },
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
